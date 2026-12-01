@@ -8,7 +8,7 @@ Status: repository bootstrap / batch 01 approved 2026-12-01.
 | 0001 | Build controller + minimal WASM command plugin | Linux verified; final PR #1 gate pending |
 | 0002 | Command interface + real CLI tests, negative paths | Linux and Windows native cases passed; PR #1 pending |
 | 0003 | Cross-platform qualification and CI timing | Linux and Windows same artifact passed; macOS pending |
-| 0004 | Embedded RustPython feasibility probe | Isolated implementation in draft PR #2; first Linux probe running |
+| 0004 | Embedded RustPython feasibility probe | Isolated PR #2: first compiler failure diagnosed; upstream fix applied; retry pending |
 | 0005 | Embedded stdlib/imports and Forge dependency inventory | Planned |
 | 0006 | Python-to-WIT command bridge | Planned |
 | 0007 | Forge DEV pinned integration and IR equivalence | Planned |

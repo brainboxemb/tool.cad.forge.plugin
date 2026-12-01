@@ -11,3 +11,7 @@ The probe runs only fixed Python source (arithmetic, functions, lists, dictionar
 The host tests use the unmodified SolidCraft 0.50.0 CLI and default ceilings. Measure component size, lock hash, compilation, import contract and native test duration. Embedded imports and Forge are not included yet.
 
 References: https://github.com/RustPython/RustPython/tree/0.5.0 ; https://docs.rs/crate/rustpython-vm/0.5.0/source/Cargo.toml ; https://docs.rs/crate/getrandom/0.3.4/source/README.md .
+
+## First real build and follow-up
+
+Run 46740743994: compiler failed in getrandom 0.4.3 with E0599, missing WEB_CRYPTO when overriding the transitive wasm_js backend. No component or Python execution yet. Upstream fix #876 (967752d9889ce890c7ac2c8d304d1748d7911d11) explicitly fixes backend override errors; same getrandom package version. Apply that exact source revision in the isolated probe only; retain unsupported entropy backend. No new JS/WASI imports, no host ceiling changes. Capture dependency feature tree and lock for review. https://github.com/rust-random/getrandom/pull/876

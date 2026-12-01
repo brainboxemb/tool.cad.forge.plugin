@@ -23,6 +23,10 @@ def execute(build):
     if not lock.exists():
         _run(build, "resolve-probe-lock", "cargo", "generate-lockfile", "--manifest-path", manifest, env=env)
     shutil.copyfile(lock, stage / "Cargo.lock")
+    with (stage / "dependency-features.txt").open("w", encoding="utf-8") as stream:
+        subprocess.run(["cargo", "tree", "--locked", "--manifest-path", str(manifest),
+                        "--target", build.config["target"], "-e", "features"],
+                       cwd=root, stdout=stream, check=True, timeout=120, env=env)
     _run(build, "compile-probe", "cargo", "build", "--locked", "--release",
          "--target", build.config["target"], "--manifest-path", manifest, env=env)
     source = root / "probe/target" / build.config["target"] / "release/forge_python_probe.wasm"

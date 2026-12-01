@@ -13,3 +13,8 @@ opt-level = "s"
 lto = true
 strip = true
 codegen-units = 1
+
+# Upstream fix #876 for backend override + transitive wasm_js feature.
+# Exact commit, same package version 0.4.3; experimental crate only.
+[patch.crates-io]
+getrandom = { git = "https://github.com/rust-random/getrandom", rev = "967752d9889ce890c7ac2c8d304d1748d7911d11" }

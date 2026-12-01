@@ -1,14 +1,14 @@
 # Development plan
 
-Status: repository bootstrap / batch 01 proposed (not yet approved).
+Status: repository bootstrap / batch 01 approved 2026-12-01.
 
 | Step | Scope | Status |
 | --- | --- | --- |
 | 0000 | Repository, requirements, architecture and agent process | Documentation recorded |
-| 0001 | Build controller + minimal WASM command plugin | Awaiting approval |
-| 0002 | Command interface + real CLI tests, negative paths | Awaiting approval |
-| 0003 | Cross-platform qualification and CI timing | Awaiting approval |
-| 0004 | Embedded RustPython feasibility probe | Awaiting approval |
+| 0001 | Build controller + minimal WASM command plugin | Approved |
+| 0002 | Command interface + real CLI tests, negative paths | Approved |
+| 0003 | Cross-platform qualification and CI timing | Approved |
+| 0004 | Embedded RustPython feasibility probe | Approved |
 | 0005 | Embedded stdlib/imports and Forge dependency inventory | Planned |
 | 0006 | Python-to-WIT command bridge | Planned |
 | 0007 | Forge DEV pinned integration and IR equivalence | Planned |

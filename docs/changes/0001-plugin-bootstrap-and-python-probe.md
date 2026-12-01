@@ -1,6 +1,6 @@
 # Change 0001 — Plugin bootstrap and embedded Python probe
 
-Status: proposed; approval pending. Scope: steps 0001–0004.
+Status: approved by user on 2026-12-01; implementation authorized. Scope: steps 0001–0004.
 
 ## 0001 — Build controller and minimal plugin
 Implement a minimal Rust command component with one read-only entry (version/runtime metadata). Pin Rust, wasm-tools, wit-bindgen, WIT and CLI release. Use Cargo.lock, no WASI. Add a standalone modular Python build controller and root build.yml with validated versioned schema. It supports explicit actions/profiles, dry-run, dependency expansion, fail-fast, structured timing and artifact hashes. Build locally and on the same CI entrypoint.

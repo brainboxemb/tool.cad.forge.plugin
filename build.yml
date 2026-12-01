@@ -1,0 +1,38 @@
+schema: 1
+toolchain:
+  solidcraft: "0.50.0"
+  rust: "1.99.1"
+  target: wasm32-unknown-unknown
+  wit_blob: "a5902d05882c422ff50e769ff9d2d13b218f36d8"
+  wasm_tools: "1.263.0"
+  wasm_tools_linux:
+    name: wasm-tools-1.263.0-x86_64-linux.tar.gz
+    url: https://github.com/bytecodealliance/wasm-tools/releases/download/v1.263.0/wasm-tools-1.263.0-x86_64-linux.tar.gz
+    sha256: 21c036c1740a0552124c79c6e2170cb61c5b016005671a6d5bc06cf642165431
+  host:
+    linux:
+      name: solidcraft-0.50.0-linux-x86_64.tar.gz
+      url: https://github.com/tangency-labs/solidcraft/releases/download/v0.50.0/solidcraft-0.50.0-linux-x86_64.tar.gz
+      sha256: b0c63f45fe58ab13c40145132b21fdc309f45e294301f1ba525050aa99575920
+    windows:
+      name: solidcraft-0.50.0-windows-x64-portable.zip
+      url: https://github.com/tangency-labs/solidcraft/releases/download/v0.50.0/solidcraft-0.50.0-windows-x64-portable.zip
+      sha256: f9b5be186e966e839af6b1a9bf32dfd0e0663cace9ba91f091ef8d99893a965a
+    macos:
+      name: solidcraft-cli-0.50.0-macos-universal.zip
+      url: https://github.com/tangency-labs/solidcraft/releases/download/v0.50.0/solidcraft-cli-0.50.0-macos-universal.zip
+      sha256: 05c16524e1efd1dd74b3b0e7564c6ef92b243e7e7afe79c15717fac4750efcd8
+actions:
+  validate: {needs: []}
+  build: {needs: [validate]}
+  componentize: {needs: [build]}
+  package: {needs: [componentize]}
+  host-check: {needs: [package]}
+  host-test: {needs: [host-check]}
+cases:
+  smoke: [version, box]
+  all: [version, box, invalid, rollback]
+profiles:
+  fast: {actions: [host-test], cases: smoke}
+  full: {actions: [host-test], cases: all}
+  qualify: {actions: [host-test], cases: all, platforms: [linux, windows, macos]}

@@ -24,6 +24,7 @@ toolchain:
       sha256: 05c16524e1efd1dd74b3b0e7564c6ef92b243e7e7afe79c15717fac4750efcd8
 actions:
   validate: {needs: []}
+  python-probe: {needs: [validate]}
   build: {needs: [validate]}
   componentize: {needs: [build]}
   package: {needs: [componentize]}
@@ -32,7 +33,11 @@ actions:
 cases:
   smoke: [version, box]
   all: [version, box, invalid, rollback]
+python_probe:
+  rustpython: "0.5.0"
+  cases: [probe, exception]
 profiles:
+  python-probe: {actions: [python-probe], cases: all}
   fast: {actions: [host-test], cases: smoke}
   full: {actions: [host-test], cases: all}
   qualify: {actions: [host-test], cases: all, platforms: [linux, windows, macos]}

@@ -6,7 +6,7 @@ on:
     inputs:
       profile:
         type: choice
-        options: [fast, full, qualify]
+        options: [fast, full, qualify, python-probe]
         default: full
 permissions:
   contents: read
@@ -35,7 +35,7 @@ jobs:
           key: linux-plugin-${{ hashFiles('build.yml', 'rust-toolchain.toml', 'plugin/Cargo.lock') }}
       - name: Controller and host tests
         env:
-          PROFILE: ${{ inputs.profile || 'full' }}
+          PROFILE: ${{ (github.event_name == 'pull_request' && startsWith(github.event.pull_request.title, '[python-probe]') && 'python-probe') || inputs.profile || 'full' }}
         run: |
           python -m pip install -r requirements-build.txt
           rustup toolchain install 1.99.1 --profile minimal --target wasm32-unknown-unknown

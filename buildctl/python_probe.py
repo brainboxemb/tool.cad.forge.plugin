@@ -1,0 +1,69 @@
+"""Isolated experimental interpreter build; no effect on the command-only package."""
+import json
+import os
+import shutil
+import subprocess
+import time
+
+from buildctl.assets import acquire, digest
+
+
+def execute(build):
+    root = build.root
+    stage = build.output / "python-probe"
+    if stage.exists():
+        shutil.rmtree(stage)
+    stage.mkdir()
+    manifest = root / "probe/Cargo.toml"
+    lock = root / "probe/Cargo.lock"
+    env = os.environ.copy()
+    # Do not fake random bytes. This backend returns unsupported; if the VM
+    # actually needs entropy, the probe must report a failure.
+    env["CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS"] = '--cfg getrandom_backend="unsupported"'
+    if not lock.exists():
+        _run(build, "resolve-probe-lock", "cargo", "generate-lockfile", "--manifest-path", manifest, env=env)
+    shutil.copyfile(lock, stage / "Cargo.lock")
+    _run(build, "compile-probe", "cargo", "build", "--locked", "--release",
+         "--target", build.config["target"], "--manifest-path", manifest, env=env)
+    source = root / "probe/target" / build.config["target"] / "release/forge_python_probe.wasm"
+    package = stage / "package"
+    package.mkdir()
+    module = package / "forge-python-probe.wasm"
+    tool = acquire(build.config["wasm_tools_linux"], build.cache, "wasm-tools", build.timings)
+    _run(build, "componentize-probe", tool, "component", "new", source, "-o", module)
+    _run(build, "validate-probe", tool, "validate", module)
+    print("Probe component bytes:", module.stat().st_size, "SHA-256:", digest(module), flush=True)
+    (stage / "component.json").write_text(json.dumps({"bytes": module.stat().st_size,
+        "sha256": digest(module), "lock_sha256": digest(lock)}, indent=2), encoding="utf-8")
+    imports = subprocess.check_output([str(tool), "component", "wit", str(module)], text=True)
+    (stage / "component.wit").write_text(imports, encoding="utf-8")
+    if "wasi:" in imports or "__wbindgen" in imports:
+        raise ValueError("unexpected WASI/JS host imports")
+    shutil.copyfile(root / "probe/package/plugin.json", package / "plugin.json")
+    tests = package / "tests"
+    tests.mkdir()
+    for name in build.probe_config["cases"]:
+        shutil.copyfile(root / "probe/cases" / f"{name}.json", tests / f"{name}.json")
+    host = build._host()
+    _run(build, "check-probe", host, "plugin", "check", package, "--json")
+    command = [str(host), "plugin", "test", str(package), "--json", "--require-cases",
+               "--out", str(stage / "host-results")]
+    print("+", command, flush=True)
+    result = subprocess.run(command, cwd=root, text=True, stdout=subprocess.PIPE, timeout=1800)
+    (stage / "host-test.json").write_text(result.stdout, encoding="utf-8")
+    print(result.stdout, flush=True)
+    result.check_returncode()
+    report = json.loads(result.stdout)
+    expected = dict.fromkeys(build.probe_config["cases"], "passed")
+    if {case["name"]: case["status"] for case in report["cases"]} != expected:
+        raise ValueError("probe cases missing or failed")
+
+
+def _run(build, name, *args, env=None):
+    command = [str(arg) for arg in args]
+    print("+", command, flush=True)
+    start = time.monotonic()
+    try:
+        subprocess.run(command, cwd=build.root, check=True, timeout=1800, env=env)
+    finally:
+        build.timings.append({"name": name, "seconds": round(time.monotonic() - start, 3)})

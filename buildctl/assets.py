@@ -3,6 +3,7 @@ import hashlib
 import shutil
 import stat
 import tarfile
+import time
 import urllib.request
 import zipfile
 
@@ -12,10 +13,12 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def acquire(asset, cache, executable):
+def acquire(asset, cache, executable, timings=None):
+    start = time.monotonic()
     cache.mkdir(parents=True, exist_ok=True)
     archive = cache / asset["name"]
-    if not archive.exists() or digest(archive) != asset["sha256"]:
+    hit = archive.exists() and digest(archive) == asset["sha256"]
+    if not hit:
         archive.unlink(missing_ok=True)
         temporary = archive.with_suffix(archive.suffix + ".part")
         try:
@@ -26,6 +29,10 @@ def acquire(asset, cache, executable):
             temporary.replace(archive)
         finally:
             temporary.unlink(missing_ok=True)
+    if timings is not None:
+        timings.append({"name": "download", "asset": asset["name"], "cache_hit": hit,
+                        "seconds": round(time.monotonic() - start, 3)})
+    start = time.monotonic()
     # Extract the pinned archive on each run; cache only verified downloads.
     root = cache / asset["sha256"]
     if root.exists():
@@ -45,4 +52,7 @@ def acquire(asset, cache, executable):
     if len(matches) != 1:
         raise ValueError(f"expected exactly one {executable}, found {matches}")
     matches[0].chmod(matches[0].stat().st_mode | stat.S_IXUSR)
+    if timings is not None:
+        timings.append({"name": "extract", "asset": asset["name"],
+                        "seconds": round(time.monotonic() - start, 3)})
     return matches[0]

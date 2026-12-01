@@ -15,3 +15,14 @@ class PlanTests(unittest.TestCase):
     def test_unknown(self):
         with self.assertRaisesRegex(ValueError, "unknown"):
             resolve({"a": {"needs": ["x"]}}, ["a"])
+
+    def test_empty_selection(self):
+        self.assertEqual(resolve({"a": {"needs": []}}, []), [])
+
+    def test_real_config(self):
+        from pathlib import Path
+        from buildctl.plan import load_config
+        config = load_config(Path("build.yml"))
+        self.assertEqual(config["cases"]["all"], ["version", "box", "invalid", "rollback"])
+        self.assertEqual(resolve(config["actions"], ["host-test"]),
+                         ["validate", "build", "componentize", "package", "host-check", "host-test"])

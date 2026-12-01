@@ -27,18 +27,22 @@ def main():
     config = load_config(args.config)
     profile = config["profiles"][args.profile]
     actions = resolve(config["actions"], args.action or profile["actions"])
+    if args.reuse and args.action and any(name not in ("validate", "host-check", "host-test") for name in args.action):
+        parser.error("--reuse is only valid for host verification")
     if args.reuse:
         actions = [name for name in actions if name in ("validate", "host-check", "host-test")]
     cases = config["cases"][profile["cases"]]
     print(json.dumps({"actions": actions, "cases": cases, "reuse": args.reuse}), flush=True)
     if args.dry_run:
         return 0
-    return Build(root, config, cases, args.reuse).run(actions)
+    return Build(root, config, cases, args.reuse, args.config.resolve()).run(actions)
 
 
 class Build:
-    def __init__(self, root, config, cases, reuse):
+    def __init__(self, root, config, cases, reuse, config_path=None):
         self.root = root
+        self.config_path = config_path or root / "build.yml"
+        self.timings = []
         self.config = config["toolchain"]
         self.cases = cases
         self.reuse = reuse
@@ -51,7 +55,7 @@ class Build:
         self.cli = None
 
     def run(self, actions):
-        report = {"platform": platform.platform(), "actions": [], "result": "failed"}
+        report = {"platform": platform.platform(), "actions": [], "timings": self.timings, "result": "failed"}
         try:
             for name in actions:
                 start = time.monotonic()
@@ -71,6 +75,8 @@ class Build:
         finally:
             if self.archive.is_file():
                 report["package_sha256"] = digest(self.archive)
+                report["package_bytes"] = self.archive.stat().st_size
+                print("package SHA-256:", report["package_sha256"], flush=True)
             (self.output / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
 
     def validate(self):
@@ -93,7 +99,7 @@ class Build:
         if executable is None:
             if platform.system() != "Linux":
                 raise ValueError("set WASM_TOOLS to the pinned binary for local non-Linux builds")
-            executable = acquire(self.config["wasm_tools_linux"], self.cache, "wasm-tools")
+            executable = acquire(self.config["wasm_tools_linux"], self.cache, "wasm-tools", self.timings)
         version = subprocess.check_output([str(executable), "--version"], text=True).strip()
         if self.config["wasm_tools"] not in version:
             raise ValueError(f"unexpected wasm-tools version: {version}")
@@ -127,11 +133,26 @@ class Build:
         tests.mkdir()
         for case in self.cases:
             shutil.copyfile(self.root / "plugin/cases" / f"{case}.json", tests / f"{case}.json")
-        self._command(self._host(), "plugin", "test", stage, "--json", "--require-cases",
-                      "--out", self.output / "host-results")
+        output = self.output / "host-test.json"
+        if output.exists():
+            output.unlink()
+        command = [str(self._host()), "plugin", "test", str(stage), "--json",
+                   "--require-cases", "--out", str(self.output / "host-results")]
+        print("+", command, flush=True)
+        result = subprocess.run(command, cwd=self.root, text=True, stdout=subprocess.PIPE,
+                                timeout=1800, check=False)
+        output.write_text(result.stdout, encoding="utf-8")
+        print(result.stdout, flush=True)
+        result.check_returncode()
+        report = json.loads(result.stdout)
+        observed = {case["name"]: case["status"] for case in report["cases"]}
+        if observed != dict.fromkeys(self.cases, "passed"):
+            raise ValueError(f"case results do not match selection: {observed}")
+        if report["passed"] != len(self.cases) or report["failed"] or report["skipped"]:
+            raise ValueError("unexpected host test counts")
 
     def _fingerprint(self):
-        paths = [self.root / "build.yml", self.root / "rust-toolchain.toml"]
+        paths = [self.config_path, self.root / "rust-toolchain.toml"]
         for directory in ("plugin/src", "plugin/wit", "plugin/package", "buildctl"):
             paths.extend(p for p in (self.root / directory).rglob("*") if p.is_file()
                          and "__pycache__" not in p.parts)
@@ -148,7 +169,7 @@ class Build:
         if self.cli is None:
             system = {"Linux": "linux", "Windows": "windows", "Darwin": "macos"}[platform.system()]
             name = "solidcraft-cli.exe" if system == "windows" else "solidcraft-cli"
-            self.cli = acquire(self.config["host"][system], self.cache, name)
+            self.cli = acquire(self.config["host"][system], self.cache, name, self.timings)
         return self.cli
 
     def _command(self, *args):

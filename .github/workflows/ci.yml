@@ -31,12 +31,14 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             plugin/target
+            ~/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu
           key: linux-plugin-${{ hashFiles('build.yml', 'rust-toolchain.toml', 'plugin/Cargo.lock') }}
       - name: Controller and host tests
         env:
           PROFILE: ${{ inputs.profile || 'full' }}
         run: |
           python -m pip install -r requirements-build.txt
+          rustup toolchain install 1.99.1 --profile minimal --target wasm32-unknown-unknown
           rustup show
           python -m unittest discover -s tests
           python -m buildctl --profile "$PROFILE"
@@ -46,7 +48,7 @@ jobs:
           name: linux-evidence
           path: build/
   qualify:
-    if: github.event_name == 'workflow_dispatch' && inputs.profile == 'qualify'
+    if: (github.event_name == 'workflow_dispatch' && inputs.profile == 'qualify') || (github.event_name == 'pull_request' && startsWith(github.event.pull_request.title, '[qualify]'))
     needs: linux
     strategy:
       fail-fast: false
@@ -76,4 +78,7 @@ jobs:
         if: always()
         with:
           name: qualification-${{ runner.os }}
-          path: build/report.json
+          path: |
+            build/report.json
+            build/host-test.json
+            build/host-results/

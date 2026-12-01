@@ -41,6 +41,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             probe/target
+            .cache/*.crate
           key: probe-linux-${{ hashFiles('probe/Cargo.toml', 'probe/Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
           restore-keys: |
             probe-linux-${{ hashFiles('probe/Cargo.toml', 'probe/Cargo.lock', 'rust-toolchain.toml') }}-
@@ -61,6 +62,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             probe/target
+            .cache/*.crate
           key: ${{ steps.probe-cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v4
         if: always()

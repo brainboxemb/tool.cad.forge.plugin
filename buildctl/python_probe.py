@@ -8,6 +8,7 @@ import subprocess
 import time
 
 from buildctl.assets import acquire, digest
+from buildctl.probe_sources import prepare_ahash
 
 
 def execute(build):
@@ -16,6 +17,7 @@ def execute(build):
     if stage.exists():
         shutil.rmtree(stage)
     stage.mkdir()
+    prepare_ahash(build.probe_config["ahash_source"], build.cache)
     manifest = root / "probe/Cargo.toml"
     lock = root / "probe/Cargo.lock"
     env = os.environ.copy()
@@ -35,6 +37,9 @@ def execute(build):
         subprocess.run(["cargo", "tree", "--locked", "--manifest-path", str(manifest),
                         "--target", build.config["target"], "-e", "features"],
                        cwd=root, stdout=stream, check=True, timeout=120, env=env)
+    features = (stage / "dependency-features.txt").read_text(encoding="utf-8")
+    if 'ahash feature "runtime-rng"' in features or 'ahash feature "compile-time-rng"' not in features:
+        raise ValueError("unexpected aHash RNG feature resolution")
     _run(build, "compile-probe", "cargo", "build", "--locked", "--release",
          "--target", build.config["target"], "--manifest-path", manifest, env=env)
     source = root / "probe/target" / build.config["target"] / "release/forge_python_probe.wasm"

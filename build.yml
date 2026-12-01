@@ -35,6 +35,10 @@ cases:
   all: [version, box, invalid, rollback]
 python_probe:
   rustpython: "0.5.0"
+  ahash_source:
+    version: "0.8.15"
+    url: https://static.crates.io/crates/ahash/ahash-0.8.15.crate
+    sha256: 3019c0b8d883a8a17df3129e417ef463c087807d245e8881a31d583dee1c0519
   cases: [probe, exception]
 profiles:
   python-probe: {actions: [python-probe], cases: all}

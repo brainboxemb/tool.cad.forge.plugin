@@ -2,20 +2,25 @@
 
 Approved by user on 2026-12-01: steps 0001–0004; SolidCraft 0.50.0. No new approval is needed for routine work in this batch.
 
-## Active work
+## Verified baseline
 
-- dev exists at the approved documentation baseline; main retains plan/approval/handoff.
-- Draft PR [#1](https://github.com/brainboxemb/tool.cad.forge.plugin/pull/1) into dev, branch issue/0001-plugin-bootstrap, head e4d1a9d851142106c662be6ef16c97a872da541f. The first implementation covers the command-only Rust guest, pinned WIT and Cargo.lock, build.yml, modular buildctl, package fingerprint and ZIP, four host cases and initial CI workflow.
-- [Linux run 46739755471](https://github.com/brainboxemb/tool.cad.forge.plugin/actions/runs/46739755471) was in progress at last inspection. Checkout, Python setup and cache step succeeded. Controller and real host checks are not yet confirmed. No merge or release.
-- The pinned CLI assets are taken from official SolidCraft 0.50.0 release metadata, Linux x86_64 tarball, Windows x64 portable ZIP, macOS universal CLI ZIP, with SHA-256. WIT is vendored with upstream MIT/Apache licenses and checked by Git blob hash. Rust 1.99.1 follows the host tag; wit-bindgen 0.63.0 matches its example; wasm-tools 1.263.0 prebuilt Linux release is checksum pinned.
-- The manifest exposes version and box. Cases: version, 60x40x10 box volume 24000, invalid length and rollback after deliberate failed edit. Expected values are not measured results.
-- Python build tooling is not the embedded runtime; version entry reports python=false.
+- Draft [PR #1](https://github.com/brainboxemb/tool.cad.forge.plugin/pull/1) into dev, issue/0001-plugin-bootstrap at b8be8bc8583b56def7e8ce90e667af245f56d14d. Baseline command plugin, controller, build.yml and real host tests implemented. No merge or release yet.
+- [Linux cold run 46739755471](https://github.com/brainboxemb/tool.cad.forge.plugin/actions/runs/46739755471) passed: 3 controller unit tests; plugin check OK; native cases version, box, invalid and rollback all passed (0 failures/skips). The box is verified at 24000 mm³, one body; the failed edit leaves zero bodies. Case durations 53, 99, 58, 66 ms. Cold end-to-end about 50 s: Rust install 9.4 s, Cargo 16 s, SolidCraft download/extract about 6 s, actual native tests about 0.3 s.
+- [Qualification run 46740309018](https://github.com/brainboxemb/tool.cad.forge.plugin/actions/runs/46740309018): Linux and Windows jobs completed successfully. 6 controller tests on Linux, 4 real host tests on each, 0 skipped. Package SHA-256 identical: 839d5a363593f5ea85856b9dcfa861e42efcdbfb62e50c2bfe638255b13de2de. macOS was queued at last inspection. The qualification run built WASM once, then reused it on Windows without rebuilding. No macOS claim yet.
+- The second Linux run had another cache miss despite same key; ~12.3 s Cargo, ~24 s cache upload, ~58 s job overall. Caching entire Rust toolchain may be counterproductive: evaluate archive-only / Cargo registry+target cache separately, avoid cold PR merge-ref cache churn and benchmark before claiming improvement. Keep one Linux job for ordinary work. Host itself is extremely fast; no Docker or host compilation needed.
+- The pinned CLI assets are from official 0.50.0 release metadata with SHA-256; WIT blob is vendored with upstream MIT/Apache licenses. Rust 1.99.1, wit-bindgen 0.63.0, wasm-tools 1.263.0.
+- The manifest exposes version and box. Embedded runtime not part of baseline.
+
+## Step 0004 active
+
+- Draft [PR #2](https://github.com/brainboxemb/tool.cad.forge.plugin/pull/2), issue/0004-python-probe at 48912f978b32f8b497898bed73c4491527b82ecb, stacked on #1. Separate crate, fixed Python source (arithmetic/functions/lists/dicts/caught and uncaught exceptions), command-only manifest and explicit python-probe build profile. [Linux probe run 46740743994](https://github.com/brainboxemb/tool.cad.forge.plugin/actions/runs/46740743994) in progress at last inspection.
+- Candidate rustpython-vm 0.5.0 (published exact version, MSRV 1.93), compiler feature only, no default features or host/JS/WASI access. Explicit getrandom unsupported backend (returns error), fixed hash seed for controlled source only. No arbitrary user code and no security claim. First run resolves a separate exploratory lockfile and retains it in build/python-probe; review and commit lock for reproducible follow-up. No interpreter success asserted.
+- Host limits: command component <=16 MiB, default memory <=128 MiB and fuel <=100 billion, stack <=1 MiB. No bypass or silent host limits change. Time/entropy/stack/import behavior remains uncertain. Moving RustPython main 0.6.1 requires Rust 1.100.0; do not silently change toolchain. Full stdlib and Forge integration out of scope.
 
 ## Resume in this order
 
-1. Inspect Linux CI #46739755471, diagnose actual logs, batch fixes rather than cancelling in-progress work for small edits. Verify actual binary paths, version checks, test counts and rollback. Ensure cross-platform checkout uses LF (.gitattributes) before qualification; test stale artifact rejection and action selection. Add detailed timing and archive/log reporting; check that case selection never masks missing required entries.
-2. Finish qualification profile: same artifact hash on Linux, Windows and macOS, with actual evidence. Workflow dispatch currently requires the workflow to exist on default branch; use an explicitly scoped qualification path after initial Linux success. No platform is qualified yet.
-3. Step 0004 research: RustPython published candidate rustpython-vm 0.5.0 (https://docs.rs/crate/rustpython-vm/0.5.0/source/Cargo.toml). Try minimal compiler feature, no defaults, no wasmbind/host_env. Upstream moving main is 0.6.1 and declares Rust 1.100.0; do not silently use moving main or change toolchain. Isolate spike with separate lock and explicit profile; measure WASM size/imports, host fuel/memory/deadline. Check entropy/time/stdio and stdlib assumptions on bare wasm32-unknown-unknown; do not add WASI/JS imports or raise host limits silently. The interpreter is not implemented or tested yet.
-4. Record run IDs, timings, tests and qualification; merge only validated work in accordance with AGENTS.md. Keep the approved boundary at step 0004.
+1. Inspect macOS qualification and complete run #46740309018. Compare actual hash and case counts. If passed, squash #1 into dev (ready then merge); if failed, batch relevant fixes. Ensure docs-only commits on main stay separate. Do not mark qualified until all hosts pass.
+2. Inspect #46740743994 logs; download exploratory lock and commit after review; diagnose compiler/host error if present. Keep the baseline independent and continue the approved spike only as justified by evidence. Rebase or reconcile stacked PR #2 with dev after #1 merges. No production runtime release.
+3. Improve cache strategy based on measurements; record exact qualification evidence and time breakdown. No new per-step approval until step 0004 ends or a material architectural change is needed.
 
-No background agent is assumed. The GitHub CI run is real and independent of this chat.
+No background agent is assumed. The GitHub CI runs are independent of this chat.

@@ -15,3 +15,9 @@ References: https://github.com/RustPython/RustPython/tree/0.5.0 ; https://docs.r
 ## First real build and follow-up
 
 Run 46740743994: compiler failed in getrandom 0.4.3 with E0599, missing WEB_CRYPTO when overriding the transitive wasm_js backend. No component or Python execution yet. Upstream fix #876 (967752d9889ce890c7ac2c8d304d1748d7911d11) explicitly fixes backend override errors; same getrandom package version. Apply that exact source revision in the isolated probe only; retain unsupported entropy backend. No new JS/WASI imports, no host ceiling changes. Capture dependency feature tree and lock for review. https://github.com/rust-random/getrandom/pull/876
+
+## Host startup trap (46741267182)
+
+The upstream getrandom fix allowed a complete bare-WASM build and successful real SolidCraft plugin check. Component size 3,698,197 bytes (about 3.53 MiB), SHA-256 3d7167dfd1517946eca251350444769d93410c4b3dc553615d80123c924979e0, well below the 16 MiB command limit. No forbidden host import reported. Cargo cold build 110 seconds. Both Python tests trapped extremely early (2940/3015 fuel); not a fuel ceiling issue. No Python statement execution demonstrated.
+
+Next experiment: add guest panic logging via the official WIT log interface, stage markers, preserve WASM names, print host journals on failure; disable site/bytecode/external-library initialization for the fixed-source probe. Retain generated dependency lock and its hash, add a separate probe cache with explicit save even on failure. No change to host limits or fake entropy. The command baseline is untouched.

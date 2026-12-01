@@ -1,4 +1,6 @@
 """Isolated experimental interpreter build; no effect on the command-only package."""
+import base64
+import gzip
 import json
 import os
 import shutil
@@ -23,6 +25,12 @@ def execute(build):
     if not lock.exists():
         _run(build, "resolve-probe-lock", "cargo", "generate-lockfile", "--manifest-path", manifest, env=env)
     shutil.copyfile(lock, stage / "Cargo.lock")
+    # Cargo.lock is public dependency metadata, never credentials. Keep a log
+    # representation for reviewing it without privileged artifact extraction.
+    print("PROBE_LOCK_SHA256=" + digest(lock), flush=True)
+    encoded = base64.b64encode(gzip.compress(lock.read_bytes(), mtime=0)).decode("ascii")
+    for index in range(0, len(encoded), 120):
+        print("PROBE_LOCK_CHUNK=" + encoded[index:index + 120], flush=True)
     with (stage / "dependency-features.txt").open("w", encoding="utf-8") as stream:
         subprocess.run(["cargo", "tree", "--locked", "--manifest-path", str(manifest),
                         "--target", build.config["target"], "-e", "features"],
@@ -56,6 +64,9 @@ def execute(build):
     result = subprocess.run(command, cwd=root, text=True, stdout=subprocess.PIPE, timeout=1800)
     (stage / "host-test.json").write_text(result.stdout, encoding="utf-8")
     print(result.stdout, flush=True)
+    for journal in sorted((stage / "host-results").glob("*.log")):
+        print(f"--- {journal.name} ---", flush=True)
+        print(journal.read_text(encoding="utf-8", errors="replace"), flush=True)
     result.check_returncode()
     report = json.loads(result.stdout)
     expected = dict.fromkeys(build.probe_config["cases"], "passed")

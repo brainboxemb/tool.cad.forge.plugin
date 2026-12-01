@@ -33,6 +33,18 @@ jobs:
             plugin/target
             ~/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu
           key: linux-plugin-${{ hashFiles('build.yml', 'rust-toolchain.toml', 'plugin/Cargo.lock') }}
+      - uses: actions/cache/restore@v4
+        id: probe-cache
+        if: inputs.profile == 'python-probe' || startsWith(github.event.pull_request.title, '[python-probe]')
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            probe/target
+          key: probe-linux-${{ hashFiles('probe/Cargo.toml', 'probe/Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
+          restore-keys: |
+            probe-linux-${{ hashFiles('probe/Cargo.toml', 'probe/Cargo.lock', 'rust-toolchain.toml') }}-
+            probe-linux-
       - name: Controller and host tests
         env:
           PROFILE: ${{ (github.event_name == 'pull_request' && startsWith(github.event.pull_request.title, '[python-probe]') && 'python-probe') || inputs.profile || 'full' }}
@@ -42,6 +54,14 @@ jobs:
           rustup show
           python -m unittest discover -s tests
           python -m buildctl --profile "$PROFILE"
+      - uses: actions/cache/save@v4
+        if: always() && steps.probe-cache.outcome == 'success' && steps.probe-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            probe/target
+          key: ${{ steps.probe-cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,5 +1,6 @@
 wit_bindgen::generate!({ path: "../plugin/wit", world: "command-plugin" });
 
+use craft::plugin::log::{self, Level};
 use craft::plugin::types::{FieldFailure, PluginError};
 use exports::craft::plugin::entry::Guest;
 use rustpython_vm::{Interpreter, compiler::Mode};
@@ -9,6 +10,8 @@ struct Plugin;
 
 impl Guest for Plugin {
     fn execute(entry: String, params: String) -> Result<String, PluginError> {
+        std::panic::set_hook(Box::new(|info| log::log(Level::Error, &format!("Rust panic: {info}"))));
+        log::log(Level::Info, "probe: entry");
         if entry != "probe" {
             return Err(invalid("entry", "unknown entry"));
         }
@@ -26,6 +29,7 @@ impl Guest for Plugin {
 }
 
 fn run(source: &str) -> Result<(), PluginError> {
+    log::log(Level::Info, "probe: settings");
     let mut settings = rustpython_vm::Settings::default();
     // Fixed source only. A deterministic seed is not suitable for untrusted scripts.
     settings.hash_seed = Some(0);
@@ -33,12 +37,21 @@ fn run(source: &str) -> Result<(), PluginError> {
     settings.ignore_environment = true;
     settings.install_signal_handlers = false;
     settings.path_list.clear();
+    settings.import_site = false;
+    settings.user_site_directory = false;
+    settings.write_bytecode = false;
+    settings.allow_external_library = false;
+    log::log(Level::Info, "probe: initialize interpreter");
     Interpreter::without_stdlib(settings).enter(|vm| {
+        log::log(Level::Info, "probe: interpreter initialized");
         let scope = vm.new_scope_with_builtins();
+        log::log(Level::Info, "probe: compile");
         let code = vm.compile(source, Mode::Exec, "<fixed-probe>".to_owned())
             .map_err(|e| invalid("python", format!("compile failed: {e:?}")))?;
+        log::log(Level::Info, "probe: execute");
         vm.run_code_obj(code, scope)
             .map_err(|_| invalid("python", "Python execution raised"))?;
+        log::log(Level::Info, "probe: completed");
         Ok(())
     })
 }

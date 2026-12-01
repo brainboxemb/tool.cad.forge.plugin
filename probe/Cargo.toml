@@ -11,7 +11,7 @@ crate-type = ["cdylib"]
 [profile.release]
 opt-level = "s"
 lto = true
-strip = true
+strip = "debuginfo" # Preserve function names for real host backtraces.
 codegen-units = 1
 
 # Upstream fix #876 for backend override + transitive wasm_js feature.

@@ -1,6 +1,7 @@
 """Compile and execute only pinned, trusted source fixtures in the real host."""
 
 import json
+import math
 
 
 def compile_fixture(name):
@@ -23,6 +24,9 @@ def execute_fixture(mode):
     sources = {
         "forge-box": b"from forge import Box\nmodel = Box(60,40,10)",
         "forge-parameter-box": SOURCES["ir-parameter-box"],
+        "forge-parameter-edit": SOURCES["ir-parameter-box"],
+        "forge-plate": SOURCES["ir-parameter-plate"],
+        "forge-component": SOURCES["ir-component-context"],
         "forge-rollback": b"from forge import Box\nmodel = Box(60,40,10)",
         "forge-denied": b"from forge import Sphere\nmodel = Sphere(5)",
     }
@@ -44,10 +48,45 @@ def execute_fixture(mode):
             raise AssertionError("Disallowed command unexpectedly succeeded")
         if mode == "forge-rollback":
             raise ValueError("Forge rollback probe")
+        before = forge.measure()
+        assert all(body.closed for body in before)
+        volumes = sorted(body.volume_mm3 for body in before)
+        expected = {
+            "forge-box": [24000],
+            "forge-parameter-box": [30780],
+            "forge-parameter-edit": [30780],
+            "forge-plate": [24000 - 160 * math.pi],
+            "forge-component": [1000, 500 * math.pi, 24000],
+        }[mode]
+        assert len(volumes) == len(expected), (volumes, expected)
+        assert all(math.isclose(a, b, rel_tol=1e-6) for a, b in zip(volumes, expected)), (volumes, expected)
+        if mode == "forge-parameter-edit":
+            changed = json.loads(call("parameters.change", json.dumps({
+                "name": "width_mm", "expression": 80,
+            })))
+            assert changed["errors"] == [] and changed["recomputed"] >= 1, changed
+            (after,) = forge.measure()
+            assert after.closed and after.name == before[0].name
+            assert math.isclose(after.volume_mm3, 74 * 77 * 10, rel_tol=1e-6)
+            volumes = [after.volume_mm3]
+        if mode == "forge-component":
+            (part,) = result.created_components
+            tree = json.loads(call("component.list", "{}"))
+            nodes = {node["id"]: node for node in tree["components"]}
+            assert tree["active"] == 0 and set(nodes) == {0, part.component}
+            assert set(nodes[part.component]["bodies"]) == set(part.bodies)
+            (occurrence,) = nodes[part.component]["occurrences"]
+            assert occurrence["id"] == part.occurrence
+            assert len(nodes[0]["bodies"]) == 1
+        if mode == "forge-plate":
+            assert len(result.created_sketches) == 1
+            assert len(result.created_bodies) == 1
+
     return json.dumps({
         "forge": True,
         "bodies": list(result.created_bodies),
         "native_calls": len(backend.last_commands),
         "simulated": result.simulated,
         "trace": list(backend.trace),
+        "volumes": volumes,
     })

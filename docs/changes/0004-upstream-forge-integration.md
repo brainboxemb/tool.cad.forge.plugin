@@ -30,3 +30,13 @@ These modules are intentionally not required by the approved embedded
 path; retain them as explicit negative capability checks, requiring
 the actual ImportError reason rather than skipping or claiming working
 OS modules. Preserve sandbox checks and real Forge geometry checks.
+
+Run 46865816562 green: 30 host cases passed including the explicit
+unsupported standalone import checks, native denial and rollback; 14
+controller tests. Component 14,323,719 bytes, sha256
+ba72feb1e8d64f973f54c1947ad6243ecbf8b8e55a47d35314a7c26f0c9c8c94.
+Now pin exact fully green S39 candidate a4b567d834f04e535af64ff0bab61b311c7afc8e. Extend the already
+approved fixed-source native qualification with shared measure(), a
+native parameter edit, parameterized sketch extrusion and component
+ownership; explicitly allow only the named commands required by these
+fixtures. No general dispatcher or arbitrary source access.

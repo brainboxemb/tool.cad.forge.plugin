@@ -47,7 +47,7 @@ python_probe:
 runtime_probe:
   sources: probe/runtime/sources.json
   bridge_cases: [probe, exception, frozen-import, ast, enum, typing, bridge-box, bridge-invalid, bridge-denied, bridge-rollback]
-  cases: [probe, exception, frozen-import, ast, enum, typing, dataclasses, json, contextlib, contextvars, math, pathlib, logging, forge-import, bridge-box, bridge-invalid, bridge-denied, bridge-rollback, sandbox, memory-io, ir-absolute-box, ir-component-context, ir-extrude-cut, ir-parameter-box, ir-parameter-plate, ir-sketch-plate, forge-box, forge-parameter-box, forge-rollback, forge-denied]
+  cases: [probe, exception, frozen-import, ast, enum, typing, dataclasses, json, contextlib, contextvars, math, pathlib, logging, forge-import, bridge-box, bridge-invalid, bridge-denied, bridge-rollback, sandbox, memory-io, ir-absolute-box, ir-component-context, ir-extrude-cut, ir-parameter-box, ir-parameter-plate, ir-sketch-plate, forge-box, forge-parameter-box, forge-rollback, forge-denied, forge-parameter-edit, forge-plate, forge-component]
 profiles:
   runtime-probe: {actions: [runtime-bridge, runtime-native], cases: all}
   runtime-bridge: {actions: [runtime-bridge], cases: all}

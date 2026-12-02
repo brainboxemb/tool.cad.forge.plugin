@@ -10,7 +10,18 @@
     "module": "forge-python-probe.wasm",
     "commands": [
       "solid.box",
-      "parameters.add"
+      "parameters.add",
+      "inspect.measure",
+      "parameters.change",
+      "sketch.create",
+      "sketch.rectangle.center",
+      "sketch.circle.center",
+      "sketch.finish",
+      "solid.extrude",
+      "component.create",
+      "component.activate",
+      "component.list",
+      "solid.cylinder"
     ],
     "entries": [
       {
@@ -83,7 +94,10 @@
                 "forge-box",
                 "forge-parameter-box",
                 "forge-rollback",
-                "forge-denied"
+                "forge-denied",
+                "forge-parameter-edit",
+                "forge-plate",
+                "forge-component"
               ]
             }
           },

@@ -35,7 +35,7 @@ pub fn execute(entry: &str, params: &str) -> Result<String, PluginError> {
         ("bridge", "invalid") => "from _forge_host import call; result=call('solid.box', '{\"length\":{},\"width\":40,\"height\":10}')",
         ("bridge", "denied") => "from _forge_host import call; result=call('solid.sphere', '{\"radius\":10}')",
         ("bridge", "rollback") => "from _forge_host import call; call('solid.box', '{\"length\":60,\"width\":40,\"height\":10}'); raise ValueError('bridge rollback probe')",
-        ("bridge", "forge-box" | "forge-parameter-box" | "forge-rollback" | "forge-denied") => {
+        ("bridge", "forge-box" | "forge-parameter-box" | "forge-rollback" | "forge-denied" | "forge-parameter-edit" | "forge-plate" | "forge-component") => {
             // Fixed schema enum and immutable bundled sources only.
             let source = format!("import encodings; from _forge_fixture_probe import execute_fixture; result=execute_fixture({mode:?})");
             let result = run(&source, true)?.ok_or_else(|| invalid("python", "result missing"))?;

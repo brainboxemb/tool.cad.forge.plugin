@@ -488,7 +488,7 @@
   },
   "forge": {
     "repo": "brainboxemb/lib.py.cad.forge.DEV",
-    "commit": "af5dfbcbb44db863ef095380f84f07b21706fd31",
+    "commit": "a4b567d834f04e535af64ff0bab61b311c7afc8e",
     "step": "step0039",
     "files": [
       {
@@ -512,14 +512,14 @@
       {
         "path": "step0039/src/forge/backend/solidcraft/__init__.py",
         "target": "forge/backend/solidcraft/__init__.py",
-        "blob": "3b1ea2b5fe8889c96eaf14ef0bdd1d0a036c6525",
-        "bytes": 440
+        "blob": "28d0fb22b1cfc790634cc4d353295e57d417f046",
+        "bytes": 463
       },
       {
         "path": "step0039/src/forge/backend/solidcraft/backend.py",
         "target": "forge/backend/solidcraft/backend.py",
-        "blob": "a4834d6c3d3378dd72e1abc1b7712f28c8d1385a",
-        "bytes": 45149
+        "blob": "0d54f58e0ebe1155f7f69b25d80eb7ec896e5398",
+        "bytes": 45256
       },
       {
         "path": "step0039/src/forge/backend/solidcraft/commands/__init__.py",
@@ -626,7 +626,7 @@
       {
         "path": "step0039/src/forge/backend/solidcraft/connector.py",
         "target": "forge/backend/solidcraft/connector.py",
-        "blob": "2501c5e9574c06b69543465980fabcb5da4aef9f",
+        "blob": "5d31f467903ec63a4731531f7df73d9214b6412c",
         "bytes": 4653
       },
       {
@@ -638,8 +638,8 @@
       {
         "path": "step0039/src/forge/backend/solidcraft/embedded_connector.py",
         "target": "forge/backend/solidcraft/embedded_connector.py",
-        "blob": "26e975b9c5fd51b81895c9158aeb9a0c9dfd543a",
-        "bytes": 4165
+        "blob": "2e993ac320b771ea5e4dd7b921833cfa1493e590",
+        "bytes": 4307
       },
       {
         "path": "step0039/src/forge/backend/solidcraft/faces.py",
@@ -650,8 +650,8 @@
       {
         "path": "step0039/src/forge/backend/solidcraft/session.py",
         "target": "forge/backend/solidcraft/session.py",
-        "blob": "22ecec6e9172b80b5785067f3f9860b336d53378",
-        "bytes": 4452
+        "blob": "a68138647559897fd2923540f3dbace30e5cec41",
+        "bytes": 4438
       },
       {
         "path": "step0039/src/forge/backend/solidcraft/sketch_grid.py",
@@ -746,8 +746,8 @@
       {
         "path": "step0039/src/forge/backend/solidcraft/translators/shape.py",
         "target": "forge/backend/solidcraft/translators/shape.py",
-        "blob": "088c72e91904e439d5a72e52d5de6af4f63aea31",
-        "bytes": 23960
+        "blob": "b667b5991610c0b2c7f014f387d3f2aebdff947d",
+        "bytes": 24220
       },
       {
         "path": "step0039/src/forge/backend/solidcraft/translators/sketch.py",
@@ -770,8 +770,8 @@
       {
         "path": "step0039/src/forge/forge.py",
         "target": "forge/forge.py",
-        "blob": "89717a540f4204e00972297f74e1a1f80f23a126",
-        "bytes": 11281
+        "blob": "e8224b40dca32d19aeceef448186780217bb9bc5",
+        "bytes": 11262
       },
       {
         "path": "step0039/src/forge/frontend/__init__.py",
@@ -878,8 +878,8 @@
       {
         "path": "step0039/src/forge/frontend/primitives3d/shape.py",
         "target": "forge/frontend/primitives3d/shape.py",
-        "blob": "c83266e4ce7d8e80f1611052d2325d140e27662c",
-        "bytes": 17858
+        "blob": "e73ff10400109d4cdc6e5a62e06f89d9c7219871",
+        "bytes": 17938
       },
       {
         "path": "step0039/src/forge/frontend/primitives3d/sphere.py",

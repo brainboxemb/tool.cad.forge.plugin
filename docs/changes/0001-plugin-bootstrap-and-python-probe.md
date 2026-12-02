@@ -1,6 +1,6 @@
 # Change 0001 — Plugin bootstrap and embedded Python probe
 
-Status: approved by user on 2026-12-01; implementation authorized. Scope: steps 0001–0004.
+Status: approved by user on 2026-12-01; core feasibility qualification passed on 2026-12-02 and both PRs merged into dev. Scope: steps 0001–0004.
 
 ## 0001 — Build controller and minimal plugin
 Implement a minimal Rust command component with one read-only entry (version/runtime metadata). Pin Rust, wasm-tools, wit-bindgen, WIT and CLI release. Use Cargo.lock, no WASI. Add a standalone modular Python build controller and root build.yml with validated versioned schema. It supports explicit actions/profiles, dry-run, dependency expansion, fail-fast, structured timing and artifact hashes. Build locally and on the same CI entrypoint.
@@ -56,3 +56,11 @@ Full Forge import, bridge, GUI/editor, external launcher, runtime network, relea
 
 ## Approval boundary
 One explicit approval authorizes these four steps, routine fixes and the defined CI runs. No new approval for each ordinary test or commit. Stop for architectural changes or genuine blockers; update main plan/handoff with evidence.
+
+## Qualification record — 2026-12-02
+
+- PR #1 squash merge e05e97e8a8eea7cae7b3b601a33a0bca775ab43f. Run [46740309018](https://github.com/brainboxemb/tool.cad.forge.plugin/actions/runs/46740309018), including targeted retry of cancelled macOS job, passed 4/4 cases on each of Linux, Windows and macOS. Identical ZIP SHA-256 839d5a363593f5ea85856b9dcfa861e42efcdbfb62e50c2bfe638255b13de2de.
+- PR #2 squash merge 1640db66faa69cb79d975f2edccc8c68eb69ff44. Run [46828163493](https://github.com/brainboxemb/tool.cad.forge.plugin/actions/runs/46828163493), Linux 8 controller tests and 3/3 native cases; Windows and macOS each 3/3 native cases; 0 skipped or failed. Fixed arithmetic, functions, collections, caught/uncaught exceptions and standard import of frozen module, returning actual result "2400".
+- Exact component 10,201,464 bytes (9.73 MiB) across all three hosts; SHA-256 71eefdcd95a489451623a649e7b5c85b9b706aad955468c4370d3b2b85c9fc85. Under the 16 MiB command-component ceiling. All tests passed with requested 128 MiB memory, 100 billion fuel, 1 MiB stack, 5 s deadline; actual peak memory and fuel per successful case were not measured.
+- Successful frozen-import timings: Linux 98 ms, macOS 166 ms, Windows 151 ms. Cold compile 100.958 s (earlier successful probe); subsequent warm compile 26.61 s, dependency-cache restore about 6.7 s, Linux job 104 s overall (cache uploads ~36 s). Still optimize cache overhead, avoid unnecessary saves. No duplicated native host compilation.
+- The lockfile from the successful run is committed; source registry and exact getrandom revision checked, and subsequent locked build passed. aHash compile-time RNG patch and deterministic Python hash seed are experimental and unsuitable as a production security claim. No arbitrary Python source, full stdlib, Forge integration or user-facing release. Direct plugin discovery/install/run integration, detailed queue/memory/fuel telemetry and docs-only CI bypass remain follow-up improvements; the native plugin.test gates are proven.

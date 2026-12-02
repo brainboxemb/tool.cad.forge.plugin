@@ -56,7 +56,8 @@
                 "ir-extrude-cut",
                 "ir-parameter-box",
                 "ir-parameter-plate",
-                "ir-sketch-plate"
+                "ir-sketch-plate",
+                "memory-io"
               ]
             }
           },

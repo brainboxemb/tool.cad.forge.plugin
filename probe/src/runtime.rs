@@ -28,6 +28,7 @@ pub fn execute(entry: &str, params: &str) -> Result<String, PluginError> {
         ("runtime-import", "math") => "import math; assert math.sqrt(9)==3; assert math.isqrt(10**80)==10**40; assert math.gcd(10**40, 15)==5; result='ok'",
         ("runtime-import", "pathlib") => "from pathlib import PurePosixPath; assert str(PurePosixPath('a')/'b')=='a/b'; result='ok'",
         ("runtime-import", "logging") => "import logging; assert logging.getLogger('forge'); result='ok'",
+        ("runtime-import", "memory-io") => "from _io import BytesIO, StringIO; b=BytesIO(); b.write(bytes([0,233,255])); b.seek(0); assert b.read()==bytes([0,233,255]); s=StringIO(); s.write('Forge'); s.seek(0); assert s.read()=='Forge'; result='ok'",
         ("runtime-import", "sandbox") => include_str!("sandbox.py"),
         ("runtime-import", "forge-import") => "from forge import Box, Sketch, Component; result='ok'",
         ("bridge", "box") => "from _forge_host import call; result=call('solid.box', '{\"length\":60,\"width\":40,\"height\":10}')",
@@ -39,7 +40,7 @@ pub fn execute(entry: &str, params: &str) -> Result<String, PluginError> {
             let source = format!("import encodings; from _forge_fixture_probe import compile_fixture; result=compile_fixture({mode:?})");
             let result = run(&source, true)?.ok_or_else(|| invalid("python", "result missing"))?;
             let ir: Value = serde_json::from_str(&result).map_err(|e| invalid("ir", e))?;
-            return Ok(json!({"module": mode, "ir": ir}).to_string());
+            return Ok(json!({"module": mode, "ir": ir, "canonical_ir": result}).to_string());
         },
         _ => return Err(invalid("mode", "unknown fixed probe")),
     };

@@ -31,3 +31,12 @@ class RuntimeSourceTests(unittest.TestCase):
             self.assertNotIn("independent", guest)
             case = json.loads((cases / "ir-example-box.json").read_text())
             self.assertEqual(case["expect"]["reply"]["result"]["ir"], {"independent": 42})
+            self.assertEqual(case["expect"]["reply"]["result"]["canonical_ir"], '{"independent":42}')
+
+    def test_bundled_source_exposes_real_bytes_without_filesystem(self):
+        from probe.src.fixture_probe import BundledSource
+        source = BundledSource("ir-example-box", b"length = 10\n")
+        self.assertEqual(source.read_bytes(), b"length = 10\n")
+        self.assertEqual(source.stat().st_size, len(source.read_bytes()))
+        self.assertEqual(str(source), "<bundled:ir-example-box>")
+        self.assertFalse(hasattr(source, "write_bytes"))

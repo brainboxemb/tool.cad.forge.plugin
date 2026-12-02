@@ -75,8 +75,12 @@ def prepare_fixture_cases(fixtures, references, target, cases):
         name = "ir-" + model.parent.name.replace("_", "-")
         sources[name] = model.read_bytes()
         expected = json.loads((references / f"{model.parent.name}.json").read_text(encoding="utf-8"))
+        # SolidCraft reply objects use subset matching. Compare the canonical
+        # string too: extra keys or differing values must fail the exact gate.
+        canonical = json.dumps(expected, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
         case = {"entry": "runtime-import", "params": {"mode": name},
-                "expect": {"reply": {"result": {"module": name, "ir": expected}}}}
+                "expect": {"reply": {"result": {"module": name, "ir": expected,
+                                               "canonical_ir": canonical}}}}
         (cases / f"{name}.json").write_text(json.dumps(case, indent=2), encoding="utf-8")
     (target / "_forge_fixture_sources.py").write_text("SOURCES = " + repr(sources) + "\n", encoding="utf-8")
 

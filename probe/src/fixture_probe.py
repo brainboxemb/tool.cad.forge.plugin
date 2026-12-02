@@ -16,10 +16,10 @@ class BundledSource:
 
     def stat(self):
         # Forge checks presence; the bytes are an actual bundled resource.
-        return SourceStat(len(self._data))
+        return _SourceStat(len(self._data))
 
 
-class SourceStat:
+class _SourceStat:
     def __init__(self, size):
         self.st_size = size
 
@@ -33,6 +33,6 @@ def compile_fixture(name):
     source = BundledSource(name, SOURCES[name])
     forge = Forge()
     try:
-        return json.dumps(forge.load_model(source).to_dict())
+        return json.dumps(forge.load_model(source).to_dict(), sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     finally:
         forge.close()

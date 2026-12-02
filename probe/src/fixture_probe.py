@@ -105,13 +105,34 @@ def verify_memory_diagnostics():
         (b"from forge import Box\nwidth_mm=60\nwidth_mm=40\nmodel=Box(width_mm,40,10)\n",
          "PARAMETER_REASSIGNMENT", 3),
     )
+    failures = []
     for source, code, line in cases:
         try:
             Forge().load_model(source, filename="document://test/model.py")
         except ForgeError as error:
-            assert error.code == code, error.to_dict()
-            assert error.location["path"] == "document://test/model.py", error.to_dict()
-            assert error.location["line"] == line, error.to_dict()
+            diagnostic = error.to_dict()
+            location = error.location or {}
+            if (error.code != code
+                    or location.get("path") != "document://test/model.py"
+                    or location.get("line") != line):
+                cause = error.__cause__
+                frames = []
+                tb = (cause or error).__traceback__
+                while tb is not None:
+                    frames.append([tb.tb_frame.f_code.co_filename, tb.tb_lineno])
+                    tb = tb.tb_next
+                failures.append({
+                    "expected": [code, line],
+                    "actual": diagnostic,
+                    "cause_type": type(cause).__name__,
+                    "cause_filename": getattr(cause, "filename", None),
+                    "cause_lineno": getattr(cause, "lineno", None),
+                    "cause_name": getattr(cause, "name", None),
+                    "cause_message": str(cause),
+                    "frames": frames,
+                })
         else:
-            raise AssertionError(f"Expected {code}")
+            failures.append({"expected": [code, line], "actual": "success"})
+    if failures:
+        raise AssertionError(json.dumps(failures, ensure_ascii=True, sort_keys=True))
     return "ok"

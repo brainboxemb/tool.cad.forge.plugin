@@ -65,10 +65,9 @@ def prepare(build, stage, *, portable=False):
     shutil.rmtree(reference_root)
     if portable:
         apply_portable_patches(target, root / "patches/rustpython/portable.json", stage / "stdlib-patches.json")
-        apply_portable_patches(target, root / "patches/forge/portable.json", stage / "forge-patches.json")
-        compiler = root / "patches/forge/model_compiler.py"
-        shutil.copyfile(compiler, target / "forge/model_compiler.py")
-        (stage / "forge-compiler.json").write_text(json.dumps({"sha256": hashlib.sha256(compiler.read_bytes()).hexdigest()}, indent=2), encoding="utf-8")
+        # Forge itself now supplies the source-first API and embedded connector.
+        # Record zero vendored Forge edits; RustPython compatibility is separate.
+        (stage / "forge-patches.json").write_text("[]\n", encoding="utf-8")
         _verify_portable_forge(target, fixtures, stage / "reference-ir", stage / "portable-reference")
     prepare_fixture_cases(fixtures, stage / "reference-ir", target, stage / "generated-cases")
     if portable:
@@ -118,17 +117,16 @@ def prepare_fixture_cases(fixtures, references, target, cases):
 
 
 def _verify_portable_forge(target, fixtures, references, work):
-    """Check both patched file and memory paths with unmodified CPython."""
+    """Check both upstream file and memory paths with unmodified CPython."""
     work.mkdir()
     shutil.copytree(target / "forge", work / "forge")
     runner = (
         "import sys, json; from pathlib import Path; "
         "sys.path.insert(0, sys.argv[1]); "
         "from forge.forge import Forge; "
-        "from forge.model_compiler import compile_model_source; "
-        "path=Path(sys.argv[2]); f=Forge(); "
-        "file_ir=f.load_model(path).to_dict(); f.close(); "
-        "memory_ir=compile_model_source(path.read_bytes(), '<bundled>').to_dict(); "
+                "path=Path(sys.argv[2]); f=Forge(); "
+        "file_ir=f.load_file_model(path).to_dict(); f.close(); "
+        "memory_ir=f.load_model(path.read_bytes(), filename='<bundled>').to_dict(); "
         "print(json.dumps([file_ir, memory_ir]))"
     )
     for model in sorted(fixtures.glob("*/model.py")):
@@ -170,7 +168,7 @@ def _references(source, fixtures, output):
         "import sys, json; from pathlib import Path; "
         "sys.path.insert(0, sys.argv[1]); "
         "from forge.forge import Forge; "
-        "f=Forge(); ir=f.load_model(Path(sys.argv[2])); "
+        "f=Forge(); ir=f.load_file_model(Path(sys.argv[2])); "
         "print(json.dumps(ir.to_dict())); f.close()"
     )
     for model in sorted(fixtures.glob("*/model.py")):

@@ -33,13 +33,26 @@ class RuntimeSourceTests(unittest.TestCase):
             self.assertEqual(case["expect"]["reply"]["result"]["ir"], {"independent": 42})
             self.assertEqual(case["expect"]["reply"]["result"]["canonical_ir"], '{"independent":42}')
 
-    def test_bundled_source_exposes_real_bytes_without_filesystem(self):
-        from probe.src.fixture_probe import BundledSource
-        source = BundledSource("ir-example-box", b"length = 10\n")
-        self.assertEqual(source.read_bytes(), b"length = 10\n")
-        self.assertEqual(source.stat().st_size, len(source.read_bytes()))
-        self.assertEqual(str(source), "<bundled:ir-example-box>")
-        self.assertFalse(hasattr(source, "write_bytes"))
+    def test_bundled_fixture_calls_public_source_api(self):
+        import sys
+        from types import ModuleType, SimpleNamespace
+        from unittest.mock import patch
+        from probe.src.fixture_probe import compile_fixture
+
+        fixtures = ModuleType("_forge_fixture_sources")
+        fixtures.SOURCES = {"ir-example-box": b"length = 10\n"}
+        module = ModuleType("forge.forge")
+        calls = []
+
+        class FakeForge:
+            def load_model(self, source, *, filename):
+                calls.append((source, filename))
+                return SimpleNamespace(to_dict=lambda: {"test": True})
+
+        module.Forge = FakeForge
+        with patch.dict(sys.modules, {"_forge_fixture_sources": fixtures, "forge.forge": module}):
+            self.assertEqual(compile_fixture("ir-example-box"), '{"test":true}')
+        self.assertEqual(calls, [(b"length = 10\n", "<bundled:ir-example-box>")])
 
     def test_exact_patches_reject_wrong_original(self):
         with TemporaryDirectory() as tmp:

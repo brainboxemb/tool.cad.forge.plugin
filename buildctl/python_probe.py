@@ -147,7 +147,7 @@ def _case_config(build, runtime, bridge_only, native):
     cases = build.runtime_config["bridge_cases"] if bridge_only else build.runtime_config["cases"]
     # The sandbox test is mandatory only for the native compatibility experiment.
     if not native:
-        cases = [name for name in cases if name not in {"sandbox", "memory-io"} and not name.startswith("ir-")]
+        cases = [name for name in cases if name not in {"sandbox", "memory-io"} and not name.startswith("ir-") and (not name.startswith("forge-") or name == "forge-import")]
     return {"cases": cases}
 
 

@@ -9,7 +9,8 @@
   "runtime": {
     "module": "forge-python-probe.wasm",
     "commands": [
-      "solid.box"
+      "solid.box",
+      "parameters.add"
     ],
     "entries": [
       {
@@ -78,7 +79,11 @@
                 "box",
                 "invalid",
                 "denied",
-                "rollback"
+                "rollback",
+                "forge-box",
+                "forge-parameter-box",
+                "forge-rollback",
+                "forge-denied"
               ]
             }
           },

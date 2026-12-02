@@ -35,6 +35,13 @@ pub fn execute(entry: &str, params: &str) -> Result<String, PluginError> {
         ("bridge", "invalid") => "from _forge_host import call; result=call('solid.box', '{\"length\":{},\"width\":40,\"height\":10}')",
         ("bridge", "denied") => "from _forge_host import call; result=call('solid.sphere', '{\"radius\":10}')",
         ("bridge", "rollback") => "from _forge_host import call; call('solid.box', '{\"length\":60,\"width\":40,\"height\":10}'); raise ValueError('bridge rollback probe')",
+        ("bridge", "forge-box" | "forge-parameter-box" | "forge-rollback" | "forge-denied") => {
+            // Fixed schema enum and immutable bundled sources only.
+            let source = format!("import encodings; from _forge_fixture_probe import execute_fixture; result=execute_fixture({mode:?})");
+            let result = run(&source, true)?.ok_or_else(|| invalid("python", "result missing"))?;
+            let result: Value = serde_json::from_str(&result).map_err(|e| invalid("forge", e))?;
+            return Ok(result.to_string());
+        },
         ("runtime-import", "ir-absolute-box" | "ir-component-context" | "ir-extrude-cut" | "ir-parameter-box" | "ir-parameter-plate" | "ir-sketch-plate") => {
             // Fixed schema enum only; never execute caller-provided Python.
             let source = format!("import encodings; from _forge_fixture_probe import compile_fixture; result=compile_fixture({mode:?})");

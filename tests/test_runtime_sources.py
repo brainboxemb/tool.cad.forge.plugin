@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from buildctl.runtime_sources import git_blob, prepare_fixture_cases
+from buildctl.runtime_sources import git_blob, prepare_fixture_cases, apply_portable_patches
 
 
 class RuntimeSourceTests(unittest.TestCase):
@@ -40,3 +40,16 @@ class RuntimeSourceTests(unittest.TestCase):
         self.assertEqual(source.stat().st_size, len(source.read_bytes()))
         self.assertEqual(str(source), "<bundled:ir-example-box>")
         self.assertFalse(hasattr(source, "write_bytes"))
+
+    def test_exact_patches_reject_wrong_original(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            module = root / "module.py"
+            module.write_bytes(b"value = 1\n")
+            patch = root / "patch.json"
+            patch.write_text(json.dumps([{"path": "module.py", "blob": git_blob(module.read_bytes()),
+                                          "edits": [{"old": "value = 1", "new": "value = 2"}]}]))
+            apply_portable_patches(root, patch, root / "evidence.json")
+            self.assertEqual(module.read_bytes(), b"value = 2\n")
+            with self.assertRaisesRegex(ValueError, "patch source mismatch"):
+                apply_portable_patches(root, patch, root / "evidence.json")

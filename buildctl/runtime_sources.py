@@ -63,8 +63,33 @@ def prepare(build, stage):
     shutil.copytree(target / "forge", reference_root / "forge")
     _references(reference_root, fixtures, stage / "reference-ir")
     shutil.rmtree(reference_root)
+    apply_portable_patches(target, root / "patches/rustpython/portable.json", stage / "patch-inventory.json")
     prepare_fixture_cases(fixtures, stage / "reference-ir", target, stage / "generated-cases")
     shutil.copyfile(root / "probe/src/fixture_probe.py", target / "_forge_fixture_probe.py")
+
+
+def apply_portable_patches(target, patch_file, evidence):
+    """Apply explicit exact-text edits to previously verified source blobs."""
+    records = []
+    for row in json.loads(patch_file.read_text(encoding="utf-8")):
+        path = target / row["path"]
+        if not path.resolve().is_relative_to(target.resolve()):
+            raise ValueError("invalid patch destination")
+        original = path.read_bytes()
+        if git_blob(original) != row["blob"]:
+            raise ValueError(f"patch source mismatch: {path.name}")
+        source = original.decode("utf-8")
+        for edit in row["edits"]:
+            if source.count(edit["old"]) != 1:
+                raise ValueError(f"ambiguous patch: {path.name}")
+            source = source.replace(edit["old"], edit["new"], 1)
+        ast.parse(source, filename=row["path"])
+        data = source.encode("utf-8")
+        path.write_bytes(data)
+        records.append({"path": row["path"], "original_blob": row["blob"],
+                        "patched_sha256": hashlib.sha256(data).hexdigest(),
+                        "edits": len(row["edits"])})
+    evidence.write_text(json.dumps(records, indent=2), encoding="utf-8")
 
 
 def prepare_fixture_cases(fixtures, references, target, cases):

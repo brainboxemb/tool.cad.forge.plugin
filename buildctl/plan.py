@@ -10,7 +10,7 @@ def load_config(path):
     if not isinstance(config, dict) or config.get("schema") != 1:
         raise ValueError("unsupported build schema")
     actions = config["actions"]
-    if set(actions) != {"validate", "build", "componentize", "package", "host-check", "host-test", "python-probe", "python-probe-host"}:
+    if set(actions) != {"validate", "build", "componentize", "package", "host-check", "host-test", "python-probe", "python-probe-host", "runtime-probe"}:
         raise ValueError("unknown or missing action")
     resolve(actions, list(actions))
     for profile in config["profiles"].values():

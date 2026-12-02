@@ -1,0 +1,14 @@
+{
+  "entry": "runtime-import",
+  "params": {
+    "mode": "logging"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "module": "logging",
+        "result": "ok"
+      }
+    }
+  }
+}

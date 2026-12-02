@@ -1,0 +1,14 @@
+{
+  "entry": "runtime-import",
+  "params": {
+    "mode": "contextvars"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "module": "contextvars",
+        "result": "ok"
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "entry": "bridge",
+  "params": {
+    "mode": "invalid"
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "Python execution raised",
+    "model": {
+      "body_count": 0
+    }
+  }
+}

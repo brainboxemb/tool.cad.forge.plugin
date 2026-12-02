@@ -6,7 +6,7 @@ on:
     inputs:
       profile:
         type: choice
-        options: [fast, full, qualify, python-probe, python-qualify]
+        options: [fast, full, qualify, python-probe, python-qualify, runtime-probe]
         default: full
 permissions:
   contents: read
@@ -35,20 +35,21 @@ jobs:
           key: linux-plugin-${{ hashFiles('build.yml', 'rust-toolchain.toml', 'plugin/Cargo.lock') }}
       - uses: actions/cache/restore@v4
         id: probe-cache
-        if: inputs.profile == 'python-probe' || inputs.profile == 'python-qualify' || startsWith(github.event.pull_request.title, '[python-')
+        if: inputs.profile == 'python-probe' || inputs.profile == 'python-qualify' || inputs.profile == 'runtime-probe' || startsWith(github.event.pull_request.title, '[python-') || startsWith(github.event.pull_request.title, '[runtime-probe]')
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             probe/target
             .cache/*.crate
+            .cache/python-sources
           key: probe-linux-${{ hashFiles('probe/Cargo.toml', 'probe/Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
           restore-keys: |
             probe-linux-${{ hashFiles('probe/Cargo.toml', 'probe/Cargo.lock', 'rust-toolchain.toml') }}-
             probe-linux-
       - name: Controller and host tests
         env:
-          PROFILE: ${{ (github.event_name == 'pull_request' && startsWith(github.event.pull_request.title, '[python-') && 'python-probe') || inputs.profile || 'full' }}
+          PROFILE: ${{ (github.event_name == 'pull_request' && startsWith(github.event.pull_request.title, '[runtime-probe]') && 'runtime-probe') || (github.event_name == 'pull_request' && startsWith(github.event.pull_request.title, '[python-') && 'python-probe') || inputs.profile || 'full' }}
         run: |
           python -m pip install -r requirements-build.txt
           rustup toolchain install 1.99.1 --profile minimal --target wasm32-unknown-unknown
@@ -63,6 +64,7 @@ jobs:
             ~/.cargo/git
             probe/target
             .cache/*.crate
+            .cache/python-sources
           key: ${{ steps.probe-cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v4
         if: always()

@@ -6,7 +6,7 @@ edition = "2024"
 # Keep the experimental local patch selected even if a newer compatible crate appears.
 ahash = "=0.8.15"
 rustpython-stdlib = { version = "=0.5.0", default-features = false, features = ["compiler"] }
-rustpython-vm = { version = "=0.5.0", default-features = false, features = ["compiler", "host_env", "freeze-stdlib"] }
+rustpython-vm = { version = "=0.5.0", default-features = false, features = ["compiler"] }
 serde_json = "=1.0.154"
 wit-bindgen = "=0.63.0"
 [features]

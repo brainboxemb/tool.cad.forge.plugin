@@ -69,7 +69,12 @@
                 "ir-parameter-box",
                 "ir-parameter-plate",
                 "ir-sketch-plate",
-                "memory-io"
+                "memory-io",
+                "ir-parameter-plate-function",
+                "ir-component-parameter-model",
+                "ir-shape-pattern-feature",
+                "ir-fillet-vertical",
+                "ir-chamfer-asymmetric"
               ]
             }
           },

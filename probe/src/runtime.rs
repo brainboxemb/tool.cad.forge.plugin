@@ -42,7 +42,7 @@ pub fn execute(entry: &str, params: &str) -> Result<String, PluginError> {
             let result: Value = serde_json::from_str(&result).map_err(|e| invalid("forge", e))?;
             return Ok(result.to_string());
         },
-        ("runtime-import", "ir-absolute-box" | "ir-component-context" | "ir-extrude-cut" | "ir-parameter-box" | "ir-parameter-plate" | "ir-sketch-plate") => {
+        ("runtime-import", "ir-absolute-box" | "ir-component-context" | "ir-extrude-cut" | "ir-parameter-box" | "ir-parameter-plate" | "ir-sketch-plate" | "ir-parameter-plate-function" | "ir-component-parameter-model" | "ir-shape-pattern-feature" | "ir-fillet-vertical" | "ir-chamfer-asymmetric") => {
             // Fixed schema enum only; never execute caller-provided Python.
             let source = format!("import encodings; from _forge_fixture_probe import compile_fixture; result=compile_fixture({mode:?})");
             let result = run(&source, true)?.ok_or_else(|| invalid("python", "result missing"))?;

@@ -28,6 +28,7 @@ actions:
   runtime-probe: {needs: [validate]}
   runtime-bridge: {needs: [validate]}
   runtime-native: {needs: [validate]}
+  runtime-native-host: {needs: [validate]}
   python-probe-host: {needs: [validate]}
   build: {needs: [validate]}
   componentize: {needs: [build]}
@@ -47,11 +48,13 @@ python_probe:
 runtime_probe:
   sources: probe/runtime/sources.json
   bridge_cases: [probe, exception, frozen-import, ast, enum, typing, bridge-box, bridge-invalid, bridge-denied, bridge-rollback]
-  cases: [probe, exception, frozen-import, ast, enum, typing, dataclasses, json, contextlib, contextvars, math, pathlib, logging, forge-import, bridge-box, bridge-invalid, bridge-denied, bridge-rollback, sandbox, memory-io, ir-absolute-box, ir-component-context, ir-extrude-cut, ir-parameter-box, ir-parameter-plate, ir-sketch-plate, forge-box, forge-parameter-box, forge-rollback, forge-denied, forge-parameter-edit, forge-plate, forge-component]
+  cases: [probe, exception, frozen-import, ast, enum, typing, dataclasses, json, contextlib, contextvars, math, pathlib, logging, forge-import, bridge-box, bridge-invalid, bridge-denied, bridge-rollback, sandbox, memory-io, ir-absolute-box, ir-component-context, ir-extrude-cut, ir-parameter-box, ir-parameter-plate, ir-sketch-plate, forge-box, forge-parameter-box, forge-rollback, forge-denied, forge-parameter-edit, forge-plate, forge-component, ir-parameter-plate-function, ir-component-parameter-model, ir-shape-pattern-feature, ir-fillet-vertical, ir-chamfer-asymmetric]
 profiles:
   runtime-probe: {actions: [runtime-bridge, runtime-native], cases: all}
   runtime-bridge: {actions: [runtime-bridge], cases: all}
   runtime-native: {actions: [runtime-native], cases: all}
+  runtime-qualify: {actions: [runtime-native], cases: all, platforms: [linux, windows, macos]}
+  runtime-native-host: {actions: [runtime-native-host], cases: all}
   python-probe: {actions: [python-probe], cases: all}
   python-qualify: {actions: [python-probe], cases: all, platforms: [linux, windows, macos]}
   python-probe-host: {actions: [python-probe-host], cases: all}

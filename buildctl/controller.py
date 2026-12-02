@@ -18,7 +18,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", type=Path, default=Path("build.yml"))
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--profile", choices=["fast", "full", "qualify", "python-probe", "python-qualify", "python-probe-host", "runtime-probe", "runtime-bridge", "runtime-native"], default="full")
+    group.add_argument("--profile", choices=["fast", "full", "qualify", "python-probe", "python-qualify", "python-probe-host", "runtime-probe", "runtime-bridge", "runtime-native", "runtime-qualify", "runtime-native-host"], default="full")
     group.add_argument("--action", action="append")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--reuse", action="store_true", help="verify and reuse the existing package")
@@ -170,6 +170,10 @@ class Build:
     def runtime_native(self):
         from buildctl.python_probe import execute
         execute(self, runtime=True, native=True)
+
+    def runtime_native_host(self):
+        from buildctl.python_probe import verify_host
+        verify_host(self, runtime=True, native=True)
 
     def python_probe_host(self):
         from buildctl.python_probe import verify_host

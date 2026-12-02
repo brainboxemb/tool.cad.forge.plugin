@@ -488,7 +488,7 @@
   },
   "forge": {
     "repo": "brainboxemb/lib.py.cad.forge.DEV",
-    "commit": "a4b567d834f04e535af64ff0bab61b311c7afc8e",
+    "commit": "307fe5af2e1a120f699746ac1f3609514015e233",
     "step": "step0039",
     "files": [
       {
@@ -1182,6 +1182,66 @@
         "target": "sketch_plate/model.py",
         "blob": "502508307070197d1bcfd2c21b436b3b07c24f85",
         "bytes": 208
+      },
+      {
+        "path": "step0039/examples/parameter_plate_function/model.py",
+        "target": "parameter_plate_function/model.py",
+        "blob": "d06f2e99583cf49604da5fe470568b9183864095",
+        "bytes": 304
+      },
+      {
+        "path": "step0039/examples/parameter_plate_function/expected-ir.yml",
+        "target": "parameter_plate_function/expected-ir.yml",
+        "blob": "0891f12b690f676a098a25c5048fd0813020cd51",
+        "bytes": 2725
+      },
+      {
+        "path": "step0039/examples/component_parameter_model/model.py",
+        "target": "component_parameter_model/model.py",
+        "blob": "fd54b9a64433ae8c47ce156373ee185cf76cd14a",
+        "bytes": 230
+      },
+      {
+        "path": "step0039/examples/component_parameter_model/expected-ir.yml",
+        "target": "component_parameter_model/expected-ir.yml",
+        "blob": "05bcb86d5b13a8a50394c9e5fddb966051a61e66",
+        "bytes": 1541
+      },
+      {
+        "path": "step0039/examples/shape_pattern_feature/model.py",
+        "target": "shape_pattern_feature/model.py",
+        "blob": "78bbb742ad506bd5e795e121f6e16ee028cce88b",
+        "bytes": 277
+      },
+      {
+        "path": "step0039/examples/shape_pattern_feature/expected-ir.yml",
+        "target": "shape_pattern_feature/expected-ir.yml",
+        "blob": "5f9a22c9fb71c465072e82ff3e78825c624480dc",
+        "bytes": 2144
+      },
+      {
+        "path": "step0039/examples/fillet_vertical/model.py",
+        "target": "fillet_vertical/model.py",
+        "blob": "100450f539be3d428b1754d8e90bf483ff28ef38",
+        "bytes": 136
+      },
+      {
+        "path": "step0039/examples/fillet_vertical/expected-ir.yml",
+        "target": "fillet_vertical/expected-ir.yml",
+        "blob": "83857339f85204c5edf83c1b238d31502548ca46",
+        "bytes": 1000
+      },
+      {
+        "path": "step0039/examples/chamfer_asymmetric/model.py",
+        "target": "chamfer_asymmetric/model.py",
+        "blob": "b092f5df188730a211e309cce8565da8d8a67147",
+        "bytes": 186
+      },
+      {
+        "path": "step0039/examples/chamfer_asymmetric/expected-ir.yml",
+        "target": "chamfer_asymmetric/expected-ir.yml",
+        "blob": "ff420ba16f68db4bd28051f5f4b860d93a23710a",
+        "bytes": 1456
       }
     ]
   }

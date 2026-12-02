@@ -18,7 +18,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", type=Path, default=Path("build.yml"))
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--profile", choices=["fast", "full", "qualify", "python-probe"], default="full")
+    group.add_argument("--profile", choices=["fast", "full", "qualify", "python-probe", "python-qualify", "python-probe-host"], default="full")
     group.add_argument("--action", action="append")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--reuse", action="store_true", help="verify and reuse the existing package")
@@ -27,7 +27,7 @@ def main():
     config = load_config(args.config)
     profile = config["profiles"][args.profile]
     actions = resolve(config["actions"], args.action or profile["actions"])
-    if args.reuse and args.profile == "python-probe":
+    if args.reuse and args.profile.startswith("python-"):
         parser.error("--reuse is unavailable for the experimental interpreter")
     if args.reuse and args.action and any(name not in ("validate", "host-check", "host-test") for name in args.action):
         parser.error("--reuse is only valid for host verification")
@@ -157,6 +157,10 @@ class Build:
     def python_probe(self):
         from buildctl.python_probe import execute
         execute(self)
+
+    def python_probe_host(self):
+        from buildctl.python_probe import verify_host
+        verify_host(self)
 
     def _fingerprint(self):
         paths = [self.config_path, self.root / "rust-toolchain.toml"]

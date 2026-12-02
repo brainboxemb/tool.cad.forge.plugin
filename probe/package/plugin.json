@@ -20,7 +20,8 @@
               "type": "string",
               "enum": [
                 "success",
-                "exception"
+                "exception",
+                "frozen-import"
               ],
               "default": "success"
             }

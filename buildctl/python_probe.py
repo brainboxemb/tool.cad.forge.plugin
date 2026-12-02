@@ -1,6 +1,5 @@
 """Isolated experimental interpreter build; no effect on the command-only package."""
-import base64
-import gzip
+import hashlib
 import json
 import os
 import shutil
@@ -24,15 +23,9 @@ def execute(build):
     # Do not fake random bytes. This backend returns unsupported; if the VM
     # actually needs entropy, the probe must report a failure.
     env["CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS"] = '--cfg getrandom_backend="unsupported"'
-    if not lock.exists():
-        _run(build, "resolve-probe-lock", "cargo", "generate-lockfile", "--manifest-path", manifest, env=env)
+    if not lock.is_file():
+        raise ValueError("reviewed probe Cargo.lock required")
     shutil.copyfile(lock, stage / "Cargo.lock")
-    # Cargo.lock is public dependency metadata, never credentials. Keep a log
-    # representation for reviewing it without privileged artifact extraction.
-    print("PROBE_LOCK_SHA256=" + digest(lock), flush=True)
-    encoded = base64.b64encode(gzip.compress(lock.read_bytes(), mtime=0)).decode("ascii")
-    for index in range(0, len(encoded), 120):
-        print("PROBE_LOCK_CHUNK=" + encoded[index:index + 120], flush=True)
     with (stage / "dependency-features.txt").open("w", encoding="utf-8") as stream:
         subprocess.run(["cargo", "tree", "--locked", "--manifest-path", str(manifest),
                         "--target", build.config["target"], "-e", "features"],
@@ -51,7 +44,7 @@ def execute(build):
     _run(build, "validate-probe", tool, "validate", module)
     print("Probe component bytes:", module.stat().st_size, "SHA-256:", digest(module), flush=True)
     (stage / "component.json").write_text(json.dumps({"bytes": module.stat().st_size,
-        "sha256": digest(module), "lock_sha256": digest(lock)}, indent=2), encoding="utf-8")
+        "sha256": digest(module), "lock_sha256": digest(lock), "source": _fingerprint(build)}, indent=2), encoding="utf-8")
     imports = subprocess.check_output([str(tool), "component", "wit", str(module)], text=True)
     (stage / "component.wit").write_text(imports, encoding="utf-8")
     if "wasi:" in imports or "__wbindgen" in imports:
@@ -61,6 +54,27 @@ def execute(build):
     tests.mkdir()
     for name in build.probe_config["cases"]:
         shutil.copyfile(root / "probe/cases" / f"{name}.json", tests / f"{name}.json")
+    verify_host(build)
+
+
+def verify_host(build):
+    root = build.root
+    stage = build.output / "python-probe"
+    package = stage / "package"
+    module = package / "forge-python-probe.wasm"
+    evidence = json.loads((stage / "component.json").read_text(encoding="utf-8"))
+    if evidence != {"bytes": module.stat().st_size, "sha256": digest(module),
+                    "lock_sha256": digest(root / "probe/Cargo.lock"), "source": _fingerprint(build)}:
+        raise ValueError("stale or modified interpreter artifact")
+    if (package / "plugin.json").read_bytes() != (root / "probe/package/plugin.json").read_bytes():
+        raise ValueError("modified probe manifest")
+    tests = package / "tests"
+    if {p.name for p in tests.iterdir()} != {f"{name}.json" for name in build.probe_config["cases"]}:
+        raise ValueError("unexpected probe cases")
+    for name in build.probe_config["cases"]:
+        if (tests / f"{name}.json").read_bytes() != (root / "probe/cases" / f"{name}.json").read_bytes():
+            raise ValueError("modified probe case")
+    print("Probe component bytes:", evidence["bytes"], "SHA-256:", evidence["sha256"], flush=True)
     host = build._host()
     _run(build, "check-probe", host, "plugin", "check", package, "--json")
     command = [str(host), "plugin", "test", str(package), "--json", "--require-cases",
@@ -75,8 +89,20 @@ def execute(build):
     result.check_returncode()
     report = json.loads(result.stdout)
     expected = dict.fromkeys(build.probe_config["cases"], "passed")
-    if {case["name"]: case["status"] for case in report["cases"]} != expected:
+    if ({case["name"]: case["status"] for case in report["cases"]} != expected
+            or report["passed"] != len(expected) or report["failed"] or report["skipped"]):
         raise ValueError("probe cases missing or failed")
+
+
+def _fingerprint(build):
+    root = build.root
+    paths = [build.config_path, root / "rust-toolchain.toml", root / "probe/Cargo.toml",
+             root / "probe/Cargo.lock", root / "plugin/wit/plugin.wit"]
+    for directory in ("probe/src", "probe/package", "probe/cases", "buildctl"):
+        paths.extend(p for p in (root / directory).rglob("*")
+                     if p.is_file() and "__pycache__" not in p.parts)
+    entries = sorted((p.relative_to(root).as_posix(), digest(p)) for p in paths)
+    return hashlib.sha256(json.dumps(entries).encode()).hexdigest()
 
 
 def _run(build, name, *args, env=None):

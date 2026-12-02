@@ -19,16 +19,20 @@ impl Guest for Plugin {
         let source = match params["mode"].as_str().unwrap_or("success") {
             "success" => include_str!("probe.py"),
             "exception" => "raise ValueError('fixed exception probe')",
+            "frozen-import" => "from forge_probe_math import area; assert area(60, 40) == 2400; result = area(60, 40)",
             _ => return Err(invalid("mode", "unknown probe")),
         };
-        run(source)?;
+        let result = run(source, params["mode"] == "frozen-import")?;
+        if let Some(result) = result {
+            return Ok(json!({"frozen_import": true, "result": result}).to_string());
+        }
         Ok(json!({"interpreter": "RustPython", "version": "0.5.0",
                   "arithmetic": true, "functions": true, "collections": true,
                   "caught_exception": true}).to_string())
     }
 }
 
-fn run(source: &str) -> Result<(), PluginError> {
+fn run(source: &str, read_result: bool) -> Result<Option<String>, PluginError> {
     log::log(Level::Info, "probe: settings");
     let mut settings = rustpython_vm::Settings::default();
     // Fixed source only. A deterministic seed is not suitable for untrusted scripts.
@@ -42,17 +46,25 @@ fn run(source: &str) -> Result<(), PluginError> {
     settings.write_bytecode = false;
     settings.allow_external_library = false;
     log::log(Level::Info, "probe: initialize interpreter");
-    Interpreter::without_stdlib(settings).enter(|vm| {
+    Interpreter::builder(settings)
+        .add_frozen_modules(rustpython_vm::py_freeze!(dir = "embedded"))
+        .build().enter(|vm| {
         log::log(Level::Info, "probe: interpreter initialized");
         let scope = vm.new_scope_with_builtins();
         log::log(Level::Info, "probe: compile");
         let code = vm.compile(source, Mode::Exec, "<fixed-probe>".to_owned())
             .map_err(|e| invalid("python", format!("compile failed: {e:?}")))?;
         log::log(Level::Info, "probe: execute");
-        vm.run_code_obj(code, scope)
+        vm.run_code_obj(code, scope.clone())
             .map_err(|_| invalid("python", "Python execution raised"))?;
         log::log(Level::Info, "probe: completed");
-        Ok(())
+        if read_result {
+            let result = scope.globals.get_item("result", vm)
+                .map_err(|_| invalid("python", "result missing"))?;
+            return result.str(vm).map(|s| Some(s.as_str().to_owned()))
+                .map_err(|_| invalid("python", "result conversion failed"));
+        }
+        Ok(None)
     })
 }
 

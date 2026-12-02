@@ -1,0 +1,14 @@
+{
+  "entry": "probe",
+  "params": {
+    "mode": "frozen-import"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "frozen_import": true,
+        "result": "2400"
+      }
+    }
+  }
+}

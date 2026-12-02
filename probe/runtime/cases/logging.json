@@ -7,7 +7,7 @@
     "reply": {
       "result": {
         "module": "logging",
-        "result": "ok"
+        "result": "unsupported-os-module"
       }
     }
   }

@@ -7,7 +7,7 @@
     "reply": {
       "result": {
         "module": "pathlib",
-        "result": "ok"
+        "result": "unsupported-os-module"
       }
     }
   }

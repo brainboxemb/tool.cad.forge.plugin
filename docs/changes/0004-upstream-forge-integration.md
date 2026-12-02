@@ -19,3 +19,14 @@ sphere, rollback, package size and sandbox. Existing standalone
 pathlib/logging probes remain in this run as diagnostics; no claim that
 they are required for Forge or that they pass. No arbitrary source
 execution, permission widening, filesystem fallback or host upgrade.
+
+Initial real Linux host run 46864364646: 27/30 passed, six exact IR
+comparisons, native box, parameter box and rollback passed with no
+local Forge patches. Component 14,322,955 bytes; SHA256
+48a4cb15d55d2b398d531581f1dbdba525ce342cb46a10cde35568563ed3b588.
+Denial fixture had incorrect Sphere keyword (radius is positional).
+Standalone pathlib/logging probes reported "no os specific module found".
+These modules are intentionally not required by the approved embedded
+path; retain them as explicit negative capability checks, requiring
+the actual ImportError reason rather than skipping or claiming working
+OS modules. Preserve sandbox checks and real Forge geometry checks.

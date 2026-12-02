@@ -1068,6 +1068,30 @@
         "target": "sketch_plate/model.py",
         "blob": "502508307070197d1bcfd2c21b436b3b07c24f85",
         "bytes": 208
+      },
+      {
+        "path": "step0030/examples/extrude_cut/expected-ir.yml",
+        "target": "extrude_cut/expected-ir.yml",
+        "blob": "440d23d0037c038209338d3080d69bd635243ec5",
+        "bytes": 670
+      },
+      {
+        "path": "step0030/examples/extrude_cut/model.py",
+        "target": "extrude_cut/model.py",
+        "blob": "8a2c79dc3bcd67da26cbbca9d3ecd687077d37cc",
+        "bytes": 100
+      },
+      {
+        "path": "step0030/examples/parameter_plate/expected-ir.yml",
+        "target": "parameter_plate/expected-ir.yml",
+        "blob": "0891f12b690f676a098a25c5048fd0813020cd51",
+        "bytes": 2725
+      },
+      {
+        "path": "step0030/examples/parameter_plate/model.py",
+        "target": "parameter_plate/model.py",
+        "blob": "8be76d113285ac78d637e6595cfb8178c0d0cfdd",
+        "bytes": 258
       }
     ]
   }

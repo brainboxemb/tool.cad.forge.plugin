@@ -10,8 +10,10 @@ serde_json = "=1.0.154"
 wit-bindgen = "=0.63.0"
 [features]
 runtime-probe = []
-# Native stdlib uses a separate experimental manifest; this crate stays locked.
-native-stdlib = []
+
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("native-stdlib"))'] }
 
 [lib]
 crate-type = ["cdylib"]

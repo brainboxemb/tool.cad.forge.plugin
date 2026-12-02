@@ -1,4 +1,6 @@
 """Isolated experimental interpreter build; no effect on the command-only package."""
+import base64
+import gzip
 import hashlib
 import json
 import os
@@ -34,6 +36,11 @@ def execute(build, runtime=False, bridge_only=False, native=False):
     elif not lock.is_file():
         raise ValueError("reviewed probe Cargo.lock required")
     shutil.copyfile(lock, stage / "Cargo.lock")
+    if native:
+        print("NATIVE_LOCK_SHA256=" + digest(lock), flush=True)
+        encoded = base64.b64encode(gzip.compress(lock.read_bytes(), mtime=0)).decode("ascii")
+        for index in range(0, len(encoded), 120):
+            print("NATIVE_LOCK_CHUNK=" + encoded[index:index + 120], flush=True)
     with (stage / "dependency-features.txt").open("w", encoding="utf-8") as stream:
         subprocess.run(["cargo", "tree", "--locked", "--manifest-path", str(manifest),
                         "--target", build.config["target"], "-e", "features"],
@@ -58,6 +65,17 @@ def execute(build, runtime=False, bridge_only=False, native=False):
     (stage / "component.wit").write_text(imports, encoding="utf-8")
     if "wasi:" in imports or "__wbindgen" in imports:
         raise ValueError("unexpected WASI/JS host imports")
+    # The unmodified SolidCraft host limit is 16 MiB. Preserve named artifact
+    # evidence, then strip custom debug/name sections only if required.
+    if native and module.stat().st_size > 16 * 1024 * 1024:
+        named = stage / "named-component.wasm"
+        shutil.copyfile(module, named)
+        _run(build, "strip-native-component", tool, "strip", module, "-o", module.with_suffix(".stripped.wasm"))
+        module.with_suffix(".stripped.wasm").replace(module)
+        _run(build, "validate-stripped-component", tool, "validate", module)
+        (stage / "component.json").write_text(json.dumps({"bytes": module.stat().st_size,
+            "sha256": digest(module), "lock_sha256": digest(lock), "source": _fingerprint(build)}, indent=2), encoding="utf-8")
+        print("Stripped component bytes:", module.stat().st_size, flush=True)
     source_dir = root / ("probe/runtime" if runtime else "probe")
     config = _case_config(build, runtime, bridge_only, native)
     shutil.copyfile(source_dir / "package/plugin.json", package / "plugin.json")

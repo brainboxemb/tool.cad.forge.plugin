@@ -18,7 +18,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", type=Path, default=Path("build.yml"))
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--profile", choices=["fast", "full", "qualify", "python-probe", "python-qualify", "python-probe-host"], default="full")
+    group.add_argument("--profile", choices=["fast", "full", "qualify", "python-probe", "python-qualify", "python-probe-host", "runtime-probe", "runtime-bridge", "runtime-native"], default="full")
     group.add_argument("--action", action="append")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--reuse", action="store_true", help="verify and reuse the existing package")
@@ -27,7 +27,7 @@ def main():
     config = load_config(args.config)
     profile = config["profiles"][args.profile]
     actions = resolve(config["actions"], args.action or profile["actions"])
-    if args.reuse and args.profile.startswith("python-"):
+    if args.reuse and (args.profile.startswith("python-") or args.profile.startswith("runtime-")):
         parser.error("--reuse is unavailable for the experimental interpreter")
     if args.reuse and args.action and any(name not in ("validate", "host-check", "host-test") for name in args.action):
         parser.error("--reuse is only valid for host verification")
@@ -47,6 +47,7 @@ class Build:
         self.timings = []
         self.config = config["toolchain"]
         self.probe_config = config.get("python_probe")
+        self.runtime_config = config.get("runtime_probe")
         self.cases = cases
         self.reuse = reuse
         self.output = root / "build"
@@ -157,6 +158,18 @@ class Build:
     def python_probe(self):
         from buildctl.python_probe import execute
         execute(self)
+
+    def runtime_probe(self):
+        from buildctl.python_probe import execute
+        execute(self, runtime=True)
+
+    def runtime_bridge(self):
+        from buildctl.python_probe import execute
+        execute(self, runtime=True, bridge_only=True)
+
+    def runtime_native(self):
+        from buildctl.python_probe import execute
+        execute(self, runtime=True, native=True)
 
     def python_probe_host(self):
         from buildctl.python_probe import verify_host

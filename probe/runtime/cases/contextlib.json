@@ -1,0 +1,14 @@
+{
+  "entry": "runtime-import",
+  "params": {
+    "mode": "contextlib"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "module": "contextlib",
+        "result": "ok"
+      }
+    }
+  }
+}

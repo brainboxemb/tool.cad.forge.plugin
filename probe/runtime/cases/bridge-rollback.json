@@ -1,0 +1,13 @@
+{
+  "entry": "bridge",
+  "params": {
+    "mode": "rollback"
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "bridge rollback probe",
+    "model": {
+      "body_count": 0
+    }
+  }
+}

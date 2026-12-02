@@ -1,0 +1,14 @@
+{
+  "entry": "runtime-import",
+  "params": {
+    "mode": "enum"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "module": "enum",
+        "result": "ok"
+      }
+    }
+  }
+}

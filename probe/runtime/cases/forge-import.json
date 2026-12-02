@@ -1,0 +1,14 @@
+{
+  "entry": "runtime-import",
+  "params": {
+    "mode": "forge-import"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "module": "forge-import",
+        "result": "ok"
+      }
+    }
+  }
+}

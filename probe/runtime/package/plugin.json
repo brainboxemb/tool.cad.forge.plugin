@@ -1,0 +1,98 @@
+{
+  "id": "forge-runtime-probe",
+  "name": "Forge Runtime Probe",
+  "version": "0.1.0",
+  "description": "Fixed-source stdlib, Forge import and native command bridge experiment",
+  "capabilities": [
+    "commands@0.2"
+  ],
+  "runtime": {
+    "module": "forge-python-probe.wasm",
+    "commands": [
+      "solid.box"
+    ],
+    "entries": [
+      {
+        "name": "probe",
+        "effect": "read",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "success",
+                "exception",
+                "frozen-import"
+              ],
+              "default": "success"
+            }
+          }
+        }
+      },
+      {
+        "name": "runtime-import",
+        "effect": "read",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "ast",
+                "enum",
+                "typing",
+                "dataclasses",
+                "json",
+                "contextlib",
+                "contextvars",
+                "math",
+                "pathlib",
+                "logging",
+                "forge-import",
+                "sandbox",
+                "ir-absolute-box",
+                "ir-component-context",
+                "ir-extrude-cut",
+                "ir-parameter-box",
+                "ir-parameter-plate",
+                "ir-sketch-plate",
+                "memory-io"
+              ]
+            }
+          },
+          "required": [
+            "mode"
+          ]
+        }
+      },
+      {
+        "name": "bridge",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "box",
+                "invalid",
+                "denied",
+                "rollback"
+              ]
+            }
+          },
+          "required": [
+            "mode"
+          ]
+        }
+      }
+    ],
+    "limits": {
+      "fuel": 100000000000,
+      "memory_mib": 128,
+      "stack_kib": 1024,
+      "deadline_ms": 5000
+    }
+  }
+}

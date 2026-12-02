@@ -1,0 +1,14 @@
+{
+  "entry": "runtime-import",
+  "params": {
+    "mode": "memory-io"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "module": "memory-io",
+        "result": "ok"
+      }
+    }
+  }
+}

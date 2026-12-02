@@ -25,6 +25,9 @@ toolchain:
 actions:
   validate: {needs: []}
   python-probe: {needs: [validate]}
+  runtime-probe: {needs: [validate]}
+  runtime-bridge: {needs: [validate]}
+  runtime-native: {needs: [validate]}
   python-probe-host: {needs: [validate]}
   build: {needs: [validate]}
   componentize: {needs: [build]}
@@ -41,7 +44,14 @@ python_probe:
     url: https://static.crates.io/crates/ahash/ahash-0.8.15.crate
     sha256: 3019c0b8d883a8a17df3129e417ef463c087807d245e8881a31d583dee1c0519
   cases: [probe, exception, frozen-import]
+runtime_probe:
+  sources: probe/runtime/sources.json
+  bridge_cases: [probe, exception, frozen-import, ast, enum, typing, bridge-box, bridge-invalid, bridge-denied, bridge-rollback]
+  cases: [probe, exception, frozen-import, ast, enum, typing, dataclasses, json, contextlib, contextvars, math, pathlib, logging, forge-import, bridge-box, bridge-invalid, bridge-denied, bridge-rollback, sandbox, memory-io, ir-absolute-box, ir-component-context, ir-extrude-cut, ir-parameter-box, ir-parameter-plate, ir-sketch-plate]
 profiles:
+  runtime-probe: {actions: [runtime-bridge, runtime-native], cases: all}
+  runtime-bridge: {actions: [runtime-bridge], cases: all}
+  runtime-native: {actions: [runtime-native], cases: all}
   python-probe: {actions: [python-probe], cases: all}
   python-qualify: {actions: [python-probe], cases: all, platforms: [linux, windows, macos]}
   python-probe-host: {actions: [python-probe-host], cases: all}

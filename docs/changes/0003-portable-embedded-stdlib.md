@@ -25,3 +25,7 @@ Approval of this proposal authorizes the controlled no-host stdlib and local For
 ## Persistence contract
 
 SolidCraft owns document Save/Load. Its `storage@0.1` capability persists plugin-owned source bytes (non-cache blobs) and versioned metadata with the native document, including when the plugin is missing. Forge compilation and IR should operate on in-memory sources; standalone file access and document storage are adapters. No automatic execution on document open. A native storage round-trip/rollback probe is needed before claiming persistence works; the existing manifest does not request storage. Keep that as a separate scoped probe.
+
+## Verified memory compiler proof
+
+Run 46840963806: 14,234,660 bytes; 24/26 guest tests passed, zero skipped; exact canonical IR equality for all six pinned S30 fixtures. File and memory CPython paths both match original independent references. Only standalone logging and pathlib imports fail. Upstream Forge DEV issue #174 records the maintainer's prompt-adoption requirement; isolated S36 integration commit 2224be8 is prepared, not yet qualified or merged. No host capabilities or persistence implementation changed. Next work: typed memory diagnostics and native backend adapter; determine the appropriate bounded contract for OS-oriented standalone stdlib modules without weakening acceptance.

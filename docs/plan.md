@@ -9,10 +9,10 @@ Status: batch 01 qualified and merged into dev on 2026-12-02; batch 02 approved 
 | 0002 | Command interface + real CLI tests, negative paths | Qualified; PR #1 merged |
 | 0003 | Cross-platform qualification and CI timing | Linux/Windows/macOS passed, same artifact; PR #1 merged |
 | 0004 | Embedded RustPython feasibility probe | Linux/Windows/macOS passed, including frozen import; PR #2 merged |
-| 0005 | Embedded stdlib/imports and Forge dependency inventory | Native stdlib 13.57 MiB, sandbox/math/JSON/memory I/O verified; local contextlib/dataclasses patches verified; logging/pathlib pending |
+| 0005 | Embedded stdlib/imports and Forge dependency inventory | Native patched runtime 13.58 MiB, 24/26 host cases green; standalone logging/pathlib pending |
 | 0006 | Python-to-WIT command bridge | Linux bridge 10/10 passed (incl. denial, invalid input and rollback); final matrix pending |
-| 0007 | Forge DEV pinned integration and IR equivalence | Six independent CPython references verified; local shared memory compiler candidate in PR #4 |
-| 0008 | Native model and component verification | Backend adapter boundary investigated; awaits guest Forge IR |
+| 0007 | Forge DEV pinned integration and IR equivalence | Six exact guest IR comparisons pass in SolidCraft; upstream memory compiler integration candidate #174 (S36) pending qualification |
+| 0008 | Native model and component verification | Guest Forge IR verified; next native backend/session adapter and structured diagnostics |
 | 0009 | Runtime limits, packaging and release qualification | Planned |
 | 0010 | GUI workbench and safe rebuild workflow | Planned |
 

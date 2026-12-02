@@ -61,8 +61,9 @@ fn run(source: &str, read_result: bool) -> Result<Option<String>, PluginError> {
         if read_result {
             let result = scope.globals.get_item("result", vm)
                 .map_err(|_| invalid("python", "result missing"))?;
-            return result.str(vm).map(|s| Some(s.as_str().to_owned()))
-                .map_err(|_| invalid("python", "result conversion failed"));
+            let value = result.str(vm).map_err(|_| invalid("python", "result conversion failed"))?;
+            return value.to_str().map(|s| Some(s.to_owned()))
+                .ok_or_else(|| invalid("python", "result is not UTF-8"));
         }
         Ok(None)
     })

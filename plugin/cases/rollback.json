@@ -1,0 +1,13 @@
+{
+  "entry": "box",
+  "params": {
+    "fail_after_edit": true
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "deliberate rollback probe",
+    "model": {
+      "body_count": 0
+    }
+  }
+}

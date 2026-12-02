@@ -1,0 +1,12 @@
+{
+  "entry": "box",
+  "params": {
+    "length": -1
+  },
+  "expect": {
+    "error": "invalid_input",
+    "model": {
+      "body_count": 0
+    }
+  }
+}

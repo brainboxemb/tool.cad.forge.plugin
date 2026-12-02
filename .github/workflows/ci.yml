@@ -6,7 +6,7 @@ on:
     inputs:
       profile:
         type: choice
-        options: [fast, full, qualify]
+        options: [fast, full, qualify, python-probe, python-qualify]
         default: full
 permissions:
   contents: read
@@ -33,22 +33,44 @@ jobs:
             plugin/target
             ~/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu
           key: linux-plugin-${{ hashFiles('build.yml', 'rust-toolchain.toml', 'plugin/Cargo.lock') }}
+      - uses: actions/cache/restore@v4
+        id: probe-cache
+        if: inputs.profile == 'python-probe' || inputs.profile == 'python-qualify' || startsWith(github.event.pull_request.title, '[python-')
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            probe/target
+            .cache/*.crate
+          key: probe-linux-${{ hashFiles('probe/Cargo.toml', 'probe/Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
+          restore-keys: |
+            probe-linux-${{ hashFiles('probe/Cargo.toml', 'probe/Cargo.lock', 'rust-toolchain.toml') }}-
+            probe-linux-
       - name: Controller and host tests
         env:
-          PROFILE: ${{ inputs.profile || 'full' }}
+          PROFILE: ${{ (github.event_name == 'pull_request' && startsWith(github.event.pull_request.title, '[python-') && 'python-probe') || inputs.profile || 'full' }}
         run: |
           python -m pip install -r requirements-build.txt
           rustup toolchain install 1.99.1 --profile minimal --target wasm32-unknown-unknown
           rustup show
           python -m unittest discover -s tests
           python -m buildctl --profile "$PROFILE"
+      - uses: actions/cache/save@v4
+        if: always() && steps.probe-cache.outcome == 'success' && steps.probe-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            probe/target
+            .cache/*.crate
+          key: ${{ steps.probe-cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: linux-evidence
           path: build/
   qualify:
-    if: (github.event_name == 'workflow_dispatch' && inputs.profile == 'qualify') || (github.event_name == 'pull_request' && startsWith(github.event.pull_request.title, '[qualify]'))
+    if: (github.event_name == 'workflow_dispatch' && (inputs.profile == 'qualify' || inputs.profile == 'python-qualify')) || (github.event_name == 'pull_request' && (startsWith(github.event.pull_request.title, '[qualify]') || startsWith(github.event.pull_request.title, '[python-qualify]')))
     needs: linux
     strategy:
       fail-fast: false
@@ -71,9 +93,17 @@ jobs:
         with:
           path: .cache/*.zip
           key: ${{ runner.os }}-host-${{ hashFiles('build.yml') }}
-      - run: |
+      - name: Test the exact Linux artifact
+        shell: bash
+        env:
+          PYTHON_QUALIFY: ${{ inputs.profile == 'python-qualify' || startsWith(github.event.pull_request.title, '[python-qualify]') }}
+        run: |
           python -m pip install -r requirements-build.txt
-          python -m buildctl --profile qualify --reuse
+          if [ "$PYTHON_QUALIFY" = "true" ]; then
+            python -m buildctl --profile python-probe-host
+          else
+            python -m buildctl --profile qualify --reuse
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -82,3 +112,6 @@ jobs:
             build/report.json
             build/host-test.json
             build/host-results/
+            build/python-probe/component.json
+            build/python-probe/host-test.json
+            build/python-probe/host-results/

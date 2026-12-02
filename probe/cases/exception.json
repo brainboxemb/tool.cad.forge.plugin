@@ -1,0 +1,10 @@
+{
+  "entry": "probe",
+  "params": {
+    "mode": "exception"
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "Python execution raised"
+  }
+}

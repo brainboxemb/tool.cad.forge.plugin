@@ -1,0 +1,18 @@
+{
+  "entry": "probe",
+  "params": {
+    "mode": "success"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "interpreter": "RustPython",
+        "version": "0.5.0",
+        "arithmetic": true,
+        "functions": true,
+        "collections": true,
+        "caught_exception": true
+      }
+    }
+  }
+}

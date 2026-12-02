@@ -1,0 +1,20 @@
+{
+  "entry": "bridge",
+  "params": {
+    "mode": "forge-component"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "forge": true,
+        "simulated": false
+      }
+    },
+    "model": {
+      "body_count": 3,
+      "total": {
+        "volume_mm3": 26570.796326794898
+      }
+    }
+  }
+}

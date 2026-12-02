@@ -3,8 +3,11 @@ wit_bindgen::generate!({ path: "../plugin/wit", world: "command-plugin" });
 use craft::plugin::log::{self, Level};
 use craft::plugin::types::{FieldFailure, PluginError};
 use exports::craft::plugin::entry::Guest;
-use rustpython_vm::{Interpreter, compiler::Mode};
+use rustpython_vm::{AsObject, Interpreter, compiler::Mode};
 use serde_json::{Value, json};
+
+#[cfg(feature = "runtime-probe")]
+mod runtime;
 
 struct Plugin;
 
@@ -12,6 +15,10 @@ impl Guest for Plugin {
     fn execute(entry: String, params: String) -> Result<String, PluginError> {
         std::panic::set_hook(Box::new(|info| log::log(Level::Error, &format!("Rust panic: {info}"))));
         log::log(Level::Info, "probe: entry");
+        #[cfg(feature = "runtime-probe")]
+        if entry == "runtime-import" || entry == "bridge" {
+            return runtime::execute(&entry, &params);
+        }
         if entry != "probe" {
             return Err(invalid("entry", "unknown entry"));
         }
@@ -46,9 +53,11 @@ fn run(source: &str, read_result: bool) -> Result<Option<String>, PluginError> {
     settings.write_bytecode = false;
     settings.allow_external_library = false;
     log::log(Level::Info, "probe: initialize interpreter");
-    Interpreter::builder(settings)
-        .add_frozen_modules(rustpython_vm::py_freeze!(dir = "embedded"))
-        .build().enter(|vm| {
+    let builder = Interpreter::builder(settings)
+        .add_frozen_modules(rustpython_vm::py_freeze!(dir = "embedded"));
+    #[cfg(feature = "runtime-probe")]
+    let builder = runtime::configure(builder);
+    builder.build().enter(|vm| {
         log::log(Level::Info, "probe: interpreter initialized");
         let scope = vm.new_scope_with_builtins();
         log::log(Level::Info, "probe: compile");
@@ -56,7 +65,12 @@ fn run(source: &str, read_result: bool) -> Result<Option<String>, PluginError> {
             .map_err(|e| invalid("python", format!("compile failed: {e:?}")))?;
         log::log(Level::Info, "probe: execute");
         vm.run_code_obj(code, scope.clone())
-            .map_err(|_| invalid("python", "Python execution raised"))?;
+            .map_err(|error| {
+                // Preserve stable error prefix for baseline tests; include the actual Python diagnostic.
+                let detail = error.as_object().str(vm).ok()
+                    .map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+                invalid("python", format!("Python execution raised: {detail}"))
+            })?;
         log::log(Level::Info, "probe: completed");
         if read_result {
             let result = scope.globals.get_item("result", vm)

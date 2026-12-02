@@ -1,0 +1,13 @@
+{
+  "entry": "bridge",
+  "params": {
+    "mode": "forge-rollback"
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "Forge rollback probe",
+    "model": {
+      "body_count": 0
+    }
+  }
+}

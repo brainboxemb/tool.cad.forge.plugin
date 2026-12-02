@@ -1,0 +1,14 @@
+{
+  "entry": "runtime-import",
+  "params": {
+    "mode": "math"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "module": "math",
+        "result": "ok"
+      }
+    }
+  }
+}

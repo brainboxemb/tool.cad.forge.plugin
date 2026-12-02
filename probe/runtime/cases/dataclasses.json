@@ -1,0 +1,14 @@
+{
+  "entry": "runtime-import",
+  "params": {
+    "mode": "dataclasses"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "module": "dataclasses",
+        "result": "ok"
+      }
+    }
+  }
+}

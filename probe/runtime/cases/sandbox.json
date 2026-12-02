@@ -1,0 +1,14 @@
+{
+  "entry": "runtime-import",
+  "params": {
+    "mode": "sandbox"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "module": "sandbox",
+        "result": "ok"
+      }
+    }
+  }
+}

@@ -17,6 +17,8 @@ jobs:
   linux:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      runtime-artifact-ready: ${{ steps.runtime-artifact.outputs.ready }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,6 +58,16 @@ jobs:
           rustup show
           python -m unittest discover -s tests
           python -m buildctl --profile "$PROFILE"
+      - name: Record complete native runtime evidence
+        id: runtime-artifact
+        if: always()
+        shell: bash
+        run: |
+          if [ -f build/runtime-native/package/forge-python-probe.wasm ] && [ -f build/runtime-native/component.json ] && [ -s build/runtime-native/host-test.json ]; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/cache/save@v4
         if: always() && steps.probe-cache.outcome == 'success' && steps.probe-cache.outputs.cache-hit != 'true'
         with:
@@ -72,7 +84,9 @@ jobs:
           name: linux-evidence
           path: build/
   qualify:
-    if: (github.event_name == 'workflow_dispatch' && (inputs.profile == 'qualify' || inputs.profile == 'python-qualify' || inputs.profile == 'runtime-qualify')) || (github.event_name == 'pull_request' && (startsWith(github.event.pull_request.title, '[qualify]') || startsWith(github.event.pull_request.title, '[python-qualify]') || startsWith(github.event.pull_request.title, '[runtime-qualify]')))
+    # A complete artifact can be tested on other hosts even when Linux reports
+    # a failed case. The Linux job stays failed; no overall acceptance bypass.
+    if: always() && !cancelled() && ((needs.linux.result == 'success' && ((github.event_name == 'workflow_dispatch' && (inputs.profile == 'qualify' || inputs.profile == 'python-qualify' || inputs.profile == 'runtime-qualify')) || (github.event_name == 'pull_request' && (startsWith(github.event.pull_request.title, '[qualify]') || startsWith(github.event.pull_request.title, '[python-qualify]') || startsWith(github.event.pull_request.title, '[runtime-qualify]'))))) || (needs.linux.outputs.runtime-artifact-ready == 'true' && (inputs.profile == 'runtime-qualify' || startsWith(github.event.pull_request.title, '[runtime-qualify]'))))
     needs: linux
     strategy:
       fail-fast: false

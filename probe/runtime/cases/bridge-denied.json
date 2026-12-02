@@ -1,0 +1,13 @@
+{
+  "entry": "bridge",
+  "params": {
+    "mode": "denied"
+  },
+  "expect": {
+    "error": "permission_denied",
+    "message": "solid.sphere",
+    "model": {
+      "body_count": 0
+    }
+  }
+}

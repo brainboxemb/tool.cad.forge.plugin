@@ -1,0 +1,19 @@
+{
+  "entry": "bridge",
+  "params": {
+    "mode": "box"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "bridge": true
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 24000
+      }
+    }
+  }
+}

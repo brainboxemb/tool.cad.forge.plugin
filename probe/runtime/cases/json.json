@@ -1,0 +1,14 @@
+{
+  "entry": "runtime-import",
+  "params": {
+    "mode": "json"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "module": "json",
+        "result": "ok"
+      }
+    }
+  }
+}

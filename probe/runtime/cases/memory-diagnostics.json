@@ -1,0 +1,14 @@
+{
+  "entry": "runtime-import",
+  "params": {
+    "mode": "memory-diagnostics"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "module": "memory-diagnostics",
+        "result": "ok"
+      }
+    }
+  }
+}

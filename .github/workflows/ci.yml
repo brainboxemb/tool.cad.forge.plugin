@@ -6,7 +6,7 @@ on:
     inputs:
       profile:
         type: choice
-        options: [fast, full, qualify, python-probe, python-qualify]
+        options: [fast, full, qualify, python-probe, python-qualify, runtime-probe, runtime-bridge, runtime-native, runtime-qualify]
         default: full
 permissions:
   contents: read
@@ -17,6 +17,8 @@ jobs:
   linux:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      runtime-artifact-ready: ${{ steps.runtime-artifact.outputs.ready }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,26 +37,37 @@ jobs:
           key: linux-plugin-${{ hashFiles('build.yml', 'rust-toolchain.toml', 'plugin/Cargo.lock') }}
       - uses: actions/cache/restore@v4
         id: probe-cache
-        if: inputs.profile == 'python-probe' || inputs.profile == 'python-qualify' || startsWith(github.event.pull_request.title, '[python-')
+        if: inputs.profile == 'python-probe' || inputs.profile == 'python-qualify' || startsWith(inputs.profile, 'runtime-') || startsWith(github.event.pull_request.title, '[python-') || startsWith(github.event.pull_request.title, '[runtime-')
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             probe/target
             .cache/*.crate
-          key: probe-linux-${{ hashFiles('probe/Cargo.toml', 'probe/Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
+            .cache/python-sources
+          key: probe-linux-${{ hashFiles('probe/Cargo.toml', 'probe/Cargo.lock', 'runtime-native/Cargo.toml', 'runtime-native/Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
           restore-keys: |
             probe-linux-${{ hashFiles('probe/Cargo.toml', 'probe/Cargo.lock', 'rust-toolchain.toml') }}-
             probe-linux-
       - name: Controller and host tests
         env:
-          PROFILE: ${{ (github.event_name == 'pull_request' && startsWith(github.event.pull_request.title, '[python-') && 'python-probe') || inputs.profile || 'full' }}
+          PROFILE: ${{ (github.event_name == 'pull_request' && startsWith(github.event.pull_request.title, '[runtime-qualify]') && 'runtime-qualify') || (github.event_name == 'pull_request' && startsWith(github.event.pull_request.title, '[runtime-native]') && 'runtime-native') || (github.event_name == 'pull_request' && startsWith(github.event.pull_request.title, '[runtime-bridge]') && 'runtime-bridge') || (github.event_name == 'pull_request' && startsWith(github.event.pull_request.title, '[runtime-probe]') && 'runtime-probe') || (github.event_name == 'pull_request' && startsWith(github.event.pull_request.title, '[python-') && 'python-probe') || inputs.profile || 'full' }}
         run: |
           python -m pip install -r requirements-build.txt
           rustup toolchain install 1.99.1 --profile minimal --target wasm32-unknown-unknown
           rustup show
           python -m unittest discover -s tests
           python -m buildctl --profile "$PROFILE"
+      - name: Record complete native runtime evidence
+        id: runtime-artifact
+        if: always()
+        shell: bash
+        run: |
+          if [ -f build/runtime-native/package/forge-python-probe.wasm ] && [ -f build/runtime-native/component.json ] && [ -s build/runtime-native/host-test.json ]; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/cache/save@v4
         if: always() && steps.probe-cache.outcome == 'success' && steps.probe-cache.outputs.cache-hit != 'true'
         with:
@@ -63,6 +76,7 @@ jobs:
             ~/.cargo/git
             probe/target
             .cache/*.crate
+            .cache/python-sources
           key: ${{ steps.probe-cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v4
         if: always()
@@ -70,7 +84,9 @@ jobs:
           name: linux-evidence
           path: build/
   qualify:
-    if: (github.event_name == 'workflow_dispatch' && (inputs.profile == 'qualify' || inputs.profile == 'python-qualify')) || (github.event_name == 'pull_request' && (startsWith(github.event.pull_request.title, '[qualify]') || startsWith(github.event.pull_request.title, '[python-qualify]')))
+    # A complete artifact can be tested on other hosts even when Linux reports
+    # a failed case. The Linux job stays failed; no overall acceptance bypass.
+    if: always() && !cancelled() && ((needs.linux.result == 'success' && ((github.event_name == 'workflow_dispatch' && (inputs.profile == 'qualify' || inputs.profile == 'python-qualify' || inputs.profile == 'runtime-qualify')) || (github.event_name == 'pull_request' && (startsWith(github.event.pull_request.title, '[qualify]') || startsWith(github.event.pull_request.title, '[python-qualify]') || startsWith(github.event.pull_request.title, '[runtime-qualify]'))))) || (needs.linux.outputs.runtime-artifact-ready == 'true' && (inputs.profile == 'runtime-qualify' || startsWith(github.event.pull_request.title, '[runtime-qualify]'))))
     needs: linux
     strategy:
       fail-fast: false
@@ -96,10 +112,13 @@ jobs:
       - name: Test the exact Linux artifact
         shell: bash
         env:
+          RUNTIME_QUALIFY: ${{ inputs.profile == 'runtime-qualify' || startsWith(github.event.pull_request.title, '[runtime-qualify]') }}
           PYTHON_QUALIFY: ${{ inputs.profile == 'python-qualify' || startsWith(github.event.pull_request.title, '[python-qualify]') }}
         run: |
           python -m pip install -r requirements-build.txt
-          if [ "$PYTHON_QUALIFY" = "true" ]; then
+          if [ "$RUNTIME_QUALIFY" = "true" ]; then
+            python -m buildctl --profile runtime-native-host
+          elif [ "$PYTHON_QUALIFY" = "true" ]; then
             python -m buildctl --profile python-probe-host
           else
             python -m buildctl --profile qualify --reuse
@@ -115,3 +134,6 @@ jobs:
             build/python-probe/component.json
             build/python-probe/host-test.json
             build/python-probe/host-results/
+            build/runtime-native/component.json
+            build/runtime-native/host-test.json
+            build/runtime-native/host-results/

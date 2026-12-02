@@ -1,0 +1,13 @@
+{
+  "entry": "bridge",
+  "params": {
+    "mode": "invalid"
+  },
+  "expect": {
+    "error": "command_failed",
+    "message": "solid.box",
+    "model": {
+      "body_count": 0
+    }
+  }
+}

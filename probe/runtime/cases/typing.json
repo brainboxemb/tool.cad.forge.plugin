@@ -1,0 +1,14 @@
+{
+  "entry": "runtime-import",
+  "params": {
+    "mode": "typing"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "module": "typing",
+        "result": "ok"
+      }
+    }
+  }
+}

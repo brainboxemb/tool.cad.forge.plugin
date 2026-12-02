@@ -26,3 +26,11 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(config["cases"]["all"], ["version", "box", "invalid", "rollback"])
         self.assertEqual(resolve(config["actions"], ["host-test"]),
                          ["validate", "build", "componentize", "package", "host-check", "host-test"])
+
+    def test_native_runtime_host_profile_does_not_build(self):
+        from pathlib import Path
+        from buildctl.plan import load_config
+        config = load_config(Path("build.yml"))
+        self.assertEqual(resolve(config["actions"], config["profiles"]["runtime-native-host"]["actions"]),
+                         ["validate", "runtime-native-host"])
+        self.assertEqual(config["profiles"]["runtime-qualify"]["platforms"], ["linux", "windows", "macos"])

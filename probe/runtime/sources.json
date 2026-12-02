@@ -887,6 +887,56 @@
         "blob": "635d2e23c9796359545a20a0b2908339fbc56875",
         "bytes": 1914
       }
+    ],
+    "fixtures": [
+      {
+        "path": "step0030/examples/absolute_box/expected-ir.yml",
+        "target": "absolute_box/expected-ir.yml",
+        "blob": "c847aa810ef8dc0f1425faf220ec8c699a9d31b5",
+        "bytes": 257
+      },
+      {
+        "path": "step0030/examples/absolute_box/model.py",
+        "target": "absolute_box/model.py",
+        "blob": "14f5f7b29790150e32b655e4994b45f9e3f4465d",
+        "bytes": 96
+      },
+      {
+        "path": "step0030/examples/component_context/expected-ir.yml",
+        "target": "component_context/expected-ir.yml",
+        "blob": "15b7df8343ff186b408bc1db3b825adef56a4859",
+        "bytes": 813
+      },
+      {
+        "path": "step0030/examples/component_context/model.py",
+        "target": "component_context/model.py",
+        "blob": "f4e7c93880df34ed5afc0b09c49ce85be39cc2c2",
+        "bytes": 156
+      },
+      {
+        "path": "step0030/examples/parameter_box/expected-ir.yml",
+        "target": "parameter_box/expected-ir.yml",
+        "blob": "8f65056b5d97572f718f3ac4c01c38cb534d5851",
+        "bytes": 4829
+      },
+      {
+        "path": "step0030/examples/parameter_box/model.py",
+        "target": "parameter_box/model.py",
+        "blob": "15114d01a7bde3fb5b5152d2d6f4ba32b406da33",
+        "bytes": 285
+      },
+      {
+        "path": "step0030/examples/sketch_plate/expected-ir.yml",
+        "target": "sketch_plate/expected-ir.yml",
+        "blob": "44e87b0af97b50520a0603425766aebdfaf34a0e",
+        "bytes": 600
+      },
+      {
+        "path": "step0030/examples/sketch_plate/model.py",
+        "target": "sketch_plate/model.py",
+        "blob": "502508307070197d1bcfd2c21b436b3b07c24f85",
+        "bytes": 208
+      }
     ]
   }
 }

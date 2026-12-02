@@ -49,7 +49,7 @@ mod _forge_host {
         // The real SolidCraft manifest allowlist is authoritative. There is
         // no access to the OS, arbitrary host services or alternate transport.
         commands::run(&name, &args).map_err(|error| match error {
-            PluginError::PermissionDenied(message) => vm.new_permission_error(message),
+            PluginError::PermissionDenied(message) => vm.new_exception_msg(vm.ctx.exceptions.permission_error.to_owned(), message.into()),
             other => vm.new_runtime_error(format!("SolidCraft command error: {other:?}")),
         })
     }

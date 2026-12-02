@@ -17,7 +17,7 @@ def git_blob(data):
     return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
 
 
-def prepare(build, stage):
+def prepare(build, stage, *, portable=False):
     root = build.root
     manifest = json.loads((root / build.runtime_config["sources"]).read_text(encoding="utf-8"))
     target = root / "probe/src/runtime_lib"
@@ -63,9 +63,16 @@ def prepare(build, stage):
     shutil.copytree(target / "forge", reference_root / "forge")
     _references(reference_root, fixtures, stage / "reference-ir")
     shutil.rmtree(reference_root)
-    apply_portable_patches(target, root / "patches/rustpython/portable.json", stage / "patch-inventory.json")
+    if portable:
+        apply_portable_patches(target, root / "patches/rustpython/portable.json", stage / "stdlib-patches.json")
+        apply_portable_patches(target, root / "patches/forge/portable.json", stage / "forge-patches.json")
+        compiler = root / "patches/forge/model_compiler.py"
+        shutil.copyfile(compiler, target / "forge/model_compiler.py")
+        (stage / "forge-compiler.json").write_text(json.dumps({"sha256": hashlib.sha256(compiler.read_bytes()).hexdigest()}, indent=2), encoding="utf-8")
+        _verify_portable_forge(target, fixtures, stage / "reference-ir", stage / "portable-reference")
     prepare_fixture_cases(fixtures, stage / "reference-ir", target, stage / "generated-cases")
-    shutil.copyfile(root / "probe/src/fixture_probe.py", target / "_forge_fixture_probe.py")
+    if portable:
+        shutil.copyfile(root / "probe/src/fixture_probe.py", target / "_forge_fixture_probe.py")
 
 
 def apply_portable_patches(target, patch_file, evidence):
@@ -108,6 +115,31 @@ def prepare_fixture_cases(fixtures, references, target, cases):
                                                "canonical_ir": canonical}}}}
         (cases / f"{name}.json").write_text(json.dumps(case, indent=2), encoding="utf-8")
     (target / "_forge_fixture_sources.py").write_text("SOURCES = " + repr(sources) + "\n", encoding="utf-8")
+
+
+def _verify_portable_forge(target, fixtures, references, work):
+    """Check both patched file and memory paths with unmodified CPython."""
+    work.mkdir()
+    shutil.copytree(target / "forge", work / "forge")
+    runner = (
+        "import sys, json; from pathlib import Path; "
+        "sys.path.insert(0, sys.argv[1]); "
+        "from forge.forge import Forge; "
+        "from forge.model_compiler import compile_model_source; "
+        "path=Path(sys.argv[2]); f=Forge(); "
+        "file_ir=f.load_model(path).to_dict(); f.close(); "
+        "memory_ir=compile_model_source(path.read_bytes(), '<bundled>').to_dict(); "
+        "print(json.dumps([file_ir, memory_ir]))"
+    )
+    for model in sorted(fixtures.glob("*/model.py")):
+        result = subprocess.run([sys.executable, "-I", "-c", runner, str(work), str(model)],
+                                check=True, capture_output=True, text=True, timeout=60)
+        actual = json.loads(result.stdout)
+        expected = json.loads((references / f"{model.parent.name}.json").read_text(encoding="utf-8"))
+        if actual != [expected, expected]:
+            raise ValueError(f"portable Forge IR differs: {model.parent.name}")
+        print(f"Portable Forge file and memory references match: {model.parent.name}", flush=True)
+    shutil.rmtree(work)
 
 
 def _source_bytes(source, row, cache):

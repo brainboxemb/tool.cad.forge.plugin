@@ -25,14 +25,11 @@ class _SourceStat:
 
 
 def compile_fixture(name):
-    """Invoke the unchanged Forge loader, returning actual semantic IR."""
+    """Invoke the shared local Forge compiler, returning actual semantic IR."""
     import json
     from _forge_fixture_sources import SOURCES
-    from forge.forge import Forge
+    from forge.model_compiler import compile_model_source
 
     source = BundledSource(name, SOURCES[name])
-    forge = Forge()
-    try:
-        return json.dumps(forge.load_model(source).to_dict(), sort_keys=True, separators=(",", ":"), ensure_ascii=True)
-    finally:
-        forge.close()
+    ir = compile_model_source(source.read_bytes(), str(source))
+    return json.dumps(ir.to_dict(), sort_keys=True, separators=(",", ":"), ensure_ascii=True)

@@ -59,16 +59,20 @@
         "new": "def getabsfile(object, _filename=None):\n    \"\"\"Return an absolute path to the source or compiled file for an object.\n\n    The idea is for each object to have a unique origin, so this routine\n    normalizes the result as much as possible.\"\"\"\n    import os\n    if _filename is None:"
       },
       {
-        "old": "def getmodule(object, _filename=None):\n    \"\"\"Return the module an object was defined in, or None if not found.\"\"\"\n    if ismodule(object):",
-        "new": "def getmodule(object, _filename=None):\n    \"\"\"Return the module an object was defined in, or None if not found.\"\"\"\n    import os\n    if ismodule(object):"
-      },
-      {
         "old": "def getblock(lines):\n    \"\"\"Extract the block of code at the top of the given list of lines.\"\"\"\n    blockfinder = BlockFinder()",
         "new": "def getblock(lines):\n    \"\"\"Extract the block of code at the top of the given list of lines.\"\"\"\n    import tokenize\n    blockfinder = BlockFinder()"
       },
       {
         "old": "def _signature_strip_non_python_syntax(signature):\n    \"\"\"\n    Private helper function. Takes a signature in Argument Clinic's\n    extended signature format.\n\n    Returns a tuple of two things:\n      * that signature re-rendered in standard Python syntax, and\n      * the index of the \"self\" parameter (generally 0), or None if\n        the function does not have a \"self\" parameter.\n    \"\"\"\n\n    if not signature:",
         "new": "def _signature_strip_non_python_syntax(signature):\n    \"\"\"\n    Private helper function. Takes a signature in Argument Clinic's\n    extended signature format.\n\n    Returns a tuple of two things:\n      * that signature re-rendered in standard Python syntax, and\n      * the index of the \"self\" parameter (generally 0), or None if\n        the function does not have a \"self\" parameter.\n    \"\"\"\n\n    import tokenize\n    if not signature:"
+      },
+      {
+        "old": "    # Try the cache again with the absolute file name\n    try:",
+        "new": "    # Try the cache again with the absolute file name\n    import os\n    try:"
+      },
+      {
+        "old": "    def tokeneater(self, type, token, srowcol, erowcol, line):\n",
+        "new": "    def tokeneater(self, type, token, srowcol, erowcol, line):\n        import tokenize\n"
       }
     ],
     "blob": "3cee85f39a613beb4e7b831120345f1afcab2a00"

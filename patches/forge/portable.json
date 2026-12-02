@@ -1,0 +1,74 @@
+[
+  {
+    "path": "forge/shared/diagnostics.py",
+    "edits": [
+      {
+        "old": "from pathlib import Path",
+        "new": "from __future__ import annotations\n\nfrom typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n    from pathlib import Path"
+      },
+      {
+        "old": "self, path: Path, line: int | None",
+        "new": "self, path: Path | str, line: int | None"
+      }
+    ],
+    "blob": "bc311500befc86adbc19b50915f822088753f5ae"
+  },
+  {
+    "path": "forge/model_parser.py",
+    "edits": [
+      {
+        "old": "import ast\nfrom pathlib import Path",
+        "new": "from __future__ import annotations\n\nimport ast\nfrom typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n    from pathlib import Path"
+      },
+      {
+        "old": "    return ast.parse(path.read_bytes(), filename=str(path))",
+        "new": "    return parse_model_bytes(path.read_bytes(), str(path))\n\n\ndef parse_model_bytes(data: bytes, filename: str) -> ast.Module:\n    \"\"\"Parse in-memory source with its logical diagnostic filename.\"\"\"\n    return ast.parse(data, filename=filename)"
+      }
+    ],
+    "blob": "472023bedf6e87347ba92cc1d05d52635289ac3d"
+  },
+  {
+    "path": "forge/model_loader.py",
+    "edits": [
+      {
+        "old": "import logging\nfrom dataclasses import dataclass\nfrom pathlib import Path",
+        "new": "from __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n    import logging\n    from pathlib import Path"
+      },
+      {
+        "old": "from forge.model_parser import module_writes, parse_model",
+        "new": "from forge.model_parser import module_writes, parse_model_bytes"
+      },
+      {
+        "old": "    tree = parse_model(path)\n    writes = module_writes(tree)",
+        "new": "    return load_source_bytes(path.read_bytes(), str(path))\n\n\ndef load_source_bytes(data: bytes, filename: str) -> LoadedSource:\n    \"\"\"Preprocess and execute trusted bytes without physical file access.\"\"\"\n    tree = parse_model_bytes(data, filename)\n    writes = module_writes(tree)"
+      },
+      {
+        "old": "error.locate(path, writes[name][1])",
+        "new": "error.locate(filename, writes[name][1])"
+      },
+      {
+        "old": "\"__file__\": str(path),",
+        "new": "\"__file__\": filename,"
+      },
+      {
+        "old": "compile(preprocess_model(tree), str(path), \"exec\")",
+        "new": "compile(preprocess_model(tree), filename, \"exec\")"
+      }
+    ],
+    "blob": "17e6ca1ed0e1152fa008de4362cc3c6e0b537d30"
+  },
+  {
+    "path": "forge/forge.py",
+    "edits": [
+      {
+        "old": "from forge.model_loader import load_source",
+        "new": "from forge.model_compiler import compile_model_source"
+      },
+      {
+        "old": "            with collect_roots() as roots:\n                loaded = load_source(path)\n                namespace = loaded.namespace\n            if \"model\" not in namespace and roots:\n                result = ModelIR(\n                    tuple(\n                        obj if isinstance(obj, PlacementIR) else obj.to_ir()\n                        for obj in roots.values()\n                        if isinstance(\n                            obj,\n                            (\n                                Shape,\n                                Shape2D,\n                                Sketch,\n                                Component,\n                                Occurrence,\n                                PlacementIR,\n                            ),\n                        )\n                    )\n                )\n                loaded.report_parameters(result, self._logger)\n                return result\n            if \"model\" not in namespace:\n                raise ForgeError(\n                    \"MODEL_MISSING\",\n                    \"Create a Shape, Shape2D or Sketch object in the model script.\",\n                    \"model_load\",\n                )\n            model = namespace[\"model\"]\n            if isinstance(model, Occurrence):\n                raise ForgeError(\n                    \"INVALID_OCCURRENCE_SOURCE\",\n                    \"Select the component or use implicit roots for linked copies.\",\n                    \"model_load\",\n                )\n            if not isinstance(model, (Shape, Shape2D, Sketch, Component)):\n                raise ForgeError(\n                    \"MODEL_INVALID_TYPE\",\n                    \"The variable model must contain a Shape, Shape2D or Sketch object.\",\n                    \"model_load\",\n                    details={\"actual_type\": type(model).__name__},\n                )\n            if isinstance(model, Component) and roots.get(id(model)) is not model:\n                raise ForgeError(\n                    \"INVALID_COMPONENT_CONTEXT\",\n                    \"Select a component in the design root, not an escaped child.\",\n                    \"model_load\",\n                )\n            intent = model.to_ir()\n            actions = tuple(\n                obj\n                for obj in roots.values()\n                if isinstance(obj, PlacementIR) and obj.target is intent\n            )\n            result = ModelIR((intent, *actions))\n            loaded.report_parameters(result, self._logger)\n            return result\n",
+        "new": "            return compile_model_source(path.read_bytes(), str(path), logger=self._logger)\n"
+      }
+    ],
+    "blob": "0928146b4b2b30b82f9d0c4159886112d6d7da44"
+  }
+]

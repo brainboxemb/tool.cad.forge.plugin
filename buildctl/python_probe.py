@@ -20,7 +20,7 @@ def execute(build, runtime=False, bridge_only=False, native=False):
     prepare_ahash(build.probe_config["ahash_source"], build.cache)
     if runtime:
         from buildctl.runtime_sources import prepare
-        prepare(build, stage)
+        prepare(build, stage, portable=native)
     manifest = root / ("runtime-native/Cargo.toml" if native else "probe/Cargo.toml")
     lock = manifest.with_name("Cargo.lock")
     env = os.environ.copy()
@@ -155,7 +155,7 @@ def _fingerprint(build):
     root = build.root
     paths = [build.config_path, root / "rust-toolchain.toml", root / "probe/Cargo.toml",
              root / "probe/Cargo.lock", root / "plugin/wit/plugin.wit"]
-    for directory in ("probe/src", "probe/package", "probe/cases", "probe/runtime", "runtime-native", "buildctl"):
+    for directory in ("probe/src", "probe/package", "probe/cases", "probe/runtime", "runtime-native", "buildctl", "patches"):
         paths.extend(p for p in (root / directory).rglob("*")
                      if p.is_file() and "__pycache__" not in p.parts and "runtime_lib" not in p.parts and "target" not in p.parts)
     entries = sorted((p.relative_to(root).as_posix(), digest(p)) for p in paths)

@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import time
+import tomllib
 
 from buildctl.assets import acquire, digest
 from buildctl.probe_sources import prepare_ahash
@@ -33,6 +34,12 @@ def execute(build, runtime=False, bridge_only=False, native=False):
         if not lock.is_file():
             _run(build, "resolve-experimental-stdlib-lock", "cargo", "generate-lockfile",
                  "--manifest-path", manifest, env=env)
+            # pymath 0.2.0 declares malachite-bigint ^0, which Cargo can
+            # resolve to an incompatible major-zero version beside the VM.
+            _run(build, "align-experimental-bigint", "cargo", "update",
+                 "--manifest-path", manifest, "-p", "malachite-bigint@0.14.0",
+                 "--precise", "0.9.2", env=env)
+        validate_native_lock(tomllib.loads(lock.read_text(encoding="utf-8")))
     elif not lock.is_file():
         raise ValueError("reviewed probe Cargo.lock required")
     shutil.copyfile(lock, stage / "Cargo.lock")
@@ -129,6 +136,17 @@ def verify_host(build, runtime=False, bridge_only=False, native=False):
     if ({case["name"]: case["status"] for case in report["cases"]} != expected
             or report["passed"] != len(expected) or report["failed"] or report["skipped"]):
         raise ValueError("probe cases missing or failed")
+
+
+def validate_native_lock(lock):
+    """Require the same BigInt ABI as the already qualified VM lock."""
+    packages = lock["package"]
+    versions = {row["version"] for row in packages if row["name"] == "malachite-bigint"}
+    if versions != {"0.9.2"}:
+        raise ValueError(f"incompatible native BigInt resolution: {sorted(versions)}")
+    pymath = [row for row in packages if row["name"] == "pymath"]
+    if len(pymath) != 1 or pymath[0]["version"] != "0.2.0":
+        raise ValueError("unexpected native pymath version")
 
 
 def _case_config(build, runtime, bridge_only, native):

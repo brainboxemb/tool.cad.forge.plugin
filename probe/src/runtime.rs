@@ -25,7 +25,7 @@ pub fn execute(entry: &str, params: &str) -> Result<String, PluginError> {
         ("runtime-import", "json") => "import json; assert json.loads(json.dumps({'x': [1,2]}))=={'x':[1,2]}; result='ok'",
         ("runtime-import", "contextlib") => "from contextlib import contextmanager; result='ok'",
         ("runtime-import", "contextvars") => "from contextvars import ContextVar; v=ContextVar('v', default=1); t=v.set(2); assert v.get()==2; v.reset(t); assert v.get()==1; result='ok'",
-        ("runtime-import", "math") => "import math; assert math.sqrt(9)==3; result='ok'",
+        ("runtime-import", "math") => "import math; assert math.sqrt(9)==3; assert math.isqrt(10**80)==10**40; assert math.gcd(10**40, 15)==5; result='ok'",
         ("runtime-import", "pathlib") => "from pathlib import PurePosixPath; assert str(PurePosixPath('a')/'b')=='a/b'; result='ok'",
         ("runtime-import", "logging") => "import logging; assert logging.getLogger('forge'); result='ok'",
         ("runtime-import", "sandbox") => include_str!("sandbox.py"),

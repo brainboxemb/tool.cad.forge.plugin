@@ -6,7 +6,7 @@ on:
     inputs:
       profile:
         type: choice
-        options: [fast, full, qualify, python-probe, python-qualify, runtime-probe]
+        options: [fast, full, qualify, python-probe, python-qualify, runtime-probe, runtime-bridge, runtime-native]
         default: full
 permissions:
   contents: read
@@ -35,7 +35,7 @@ jobs:
           key: linux-plugin-${{ hashFiles('build.yml', 'rust-toolchain.toml', 'plugin/Cargo.lock') }}
       - uses: actions/cache/restore@v4
         id: probe-cache
-        if: inputs.profile == 'python-probe' || inputs.profile == 'python-qualify' || inputs.profile == 'runtime-probe' || startsWith(github.event.pull_request.title, '[python-') || startsWith(github.event.pull_request.title, '[runtime-probe]')
+        if: inputs.profile == 'python-probe' || inputs.profile == 'python-qualify' || startsWith(inputs.profile, 'runtime-') || startsWith(github.event.pull_request.title, '[python-') || startsWith(github.event.pull_request.title, '[runtime-probe]')
         with:
           path: |
             ~/.cargo/registry
@@ -43,7 +43,7 @@ jobs:
             probe/target
             .cache/*.crate
             .cache/python-sources
-          key: probe-linux-${{ hashFiles('probe/Cargo.toml', 'probe/Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
+          key: probe-linux-${{ hashFiles('probe/Cargo.toml', 'probe/Cargo.lock', 'runtime-native/Cargo.toml', 'runtime-native/Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
           restore-keys: |
             probe-linux-${{ hashFiles('probe/Cargo.toml', 'probe/Cargo.lock', 'rust-toolchain.toml') }}-
             probe-linux-

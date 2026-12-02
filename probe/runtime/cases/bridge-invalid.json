@@ -4,8 +4,8 @@
     "mode": "invalid"
   },
   "expect": {
-    "error": "invalid_input",
-    "message": "Python execution raised",
+    "error": "command_failed",
+    "message": "solid.box",
     "model": {
       "body_count": 0
     }

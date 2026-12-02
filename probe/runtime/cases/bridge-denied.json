@@ -4,8 +4,8 @@
     "mode": "denied"
   },
   "expect": {
-    "error": "invalid_input",
-    "message": "Python execution raised",
+    "error": "permission_denied",
+    "message": "solid.sphere",
     "model": {
       "body_count": 0
     }

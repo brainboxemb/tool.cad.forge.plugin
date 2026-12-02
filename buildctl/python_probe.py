@@ -10,9 +10,9 @@ from buildctl.assets import acquire, digest
 from buildctl.probe_sources import prepare_ahash
 
 
-def execute(build, runtime=False):
+def execute(build, runtime=False, bridge_only=False, native=False):
     root = build.root
-    stage = build.output / ("runtime-probe" if runtime else "python-probe")
+    stage = build.output / ("runtime-native" if native else "runtime-bridge" if bridge_only else "runtime-probe" if runtime else "python-probe")
     if stage.exists():
         shutil.rmtree(stage)
     stage.mkdir()
@@ -20,13 +20,18 @@ def execute(build, runtime=False):
     if runtime:
         from buildctl.runtime_sources import prepare
         prepare(build, stage)
-    manifest = root / "probe/Cargo.toml"
-    lock = root / "probe/Cargo.lock"
+    manifest = root / ("runtime-native/Cargo.toml" if native else "probe/Cargo.toml")
+    lock = manifest.with_name("Cargo.lock")
     env = os.environ.copy()
     # Do not fake random bytes. This backend returns unsupported; if the VM
     # actually needs entropy, the probe must report a failure.
     env["CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS"] = '--cfg getrandom_backend="unsupported"'
-    if not lock.is_file():
+    if native:
+        env["CARGO_TARGET_DIR"] = str(root / "probe/target")
+        if not lock.is_file():
+            _run(build, "resolve-experimental-stdlib-lock", "cargo", "generate-lockfile",
+                 "--manifest-path", manifest, env=env)
+    elif not lock.is_file():
         raise ValueError("reviewed probe Cargo.lock required")
     shutil.copyfile(lock, stage / "Cargo.lock")
     with (stage / "dependency-features.txt").open("w", encoding="utf-8") as stream:
@@ -36,7 +41,7 @@ def execute(build, runtime=False):
     features = (stage / "dependency-features.txt").read_text(encoding="utf-8")
     if 'ahash feature "runtime-rng"' in features or 'ahash feature "compile-time-rng"' not in features:
         raise ValueError("unexpected aHash RNG feature resolution")
-    feature_args = ["--features", "runtime-probe"] if runtime else []
+    feature_args = ["--features", "native-stdlib" if native else "runtime-probe"] if runtime else []
     _run(build, "compile-probe", "cargo", "build", "--locked", "--release",
          "--target", build.config["target"], "--manifest-path", manifest, *feature_args, env=env)
     source = root / "probe/target" / build.config["target"] / "release/forge_python_probe.wasm"
@@ -54,7 +59,7 @@ def execute(build, runtime=False):
     if "wasi:" in imports or "__wbindgen" in imports:
         raise ValueError("unexpected WASI/JS host imports")
     source_dir = root / ("probe/runtime" if runtime else "probe")
-    config = build.runtime_config if runtime else build.probe_config
+    config = _case_config(build, runtime, bridge_only, native)
     shutil.copyfile(source_dir / "package/plugin.json", package / "plugin.json")
     tests = package / "tests"
     tests.mkdir()
@@ -63,20 +68,20 @@ def execute(build, runtime=False):
         if runtime and not case.is_file():
             case = root / "probe/cases" / f"{name}.json"
         shutil.copyfile(case, tests / f"{name}.json")
-    verify_host(build, runtime=runtime)
+    verify_host(build, runtime=runtime, bridge_only=bridge_only, native=native)
 
 
-def verify_host(build, runtime=False):
+def verify_host(build, runtime=False, bridge_only=False, native=False):
     root = build.root
-    stage = build.output / ("runtime-probe" if runtime else "python-probe")
+    stage = build.output / ("runtime-native" if native else "runtime-bridge" if bridge_only else "runtime-probe" if runtime else "python-probe")
     package = stage / "package"
     module = package / "forge-python-probe.wasm"
     evidence = json.loads((stage / "component.json").read_text(encoding="utf-8"))
     if evidence != {"bytes": module.stat().st_size, "sha256": digest(module),
-                    "lock_sha256": digest(root / "probe/Cargo.lock"), "source": _fingerprint(build)}:
+                    "lock_sha256": digest(root / ("runtime-native/Cargo.lock" if native else "probe/Cargo.lock")), "source": _fingerprint(build)}:
         raise ValueError("stale or modified interpreter artifact")
     source_dir = root / ("probe/runtime" if runtime else "probe")
-    config = build.runtime_config if runtime else build.probe_config
+    config = _case_config(build, runtime, bridge_only, native)
     if (package / "plugin.json").read_bytes() != (source_dir / "package/plugin.json").read_bytes():
         raise ValueError("modified probe manifest")
     tests = package / "tests"
@@ -108,13 +113,23 @@ def verify_host(build, runtime=False):
         raise ValueError("probe cases missing or failed")
 
 
+def _case_config(build, runtime, bridge_only, native):
+    if not runtime:
+        return build.probe_config
+    cases = build.runtime_config["bridge_cases"] if bridge_only else build.runtime_config["cases"]
+    # The sandbox test is mandatory only for the native compatibility experiment.
+    if not native:
+        cases = [name for name in cases if name != "sandbox"]
+    return {"cases": cases}
+
+
 def _fingerprint(build):
     root = build.root
     paths = [build.config_path, root / "rust-toolchain.toml", root / "probe/Cargo.toml",
              root / "probe/Cargo.lock", root / "plugin/wit/plugin.wit"]
-    for directory in ("probe/src", "probe/package", "probe/cases", "probe/runtime", "buildctl"):
+    for directory in ("probe/src", "probe/package", "probe/cases", "probe/runtime", "runtime-native", "buildctl"):
         paths.extend(p for p in (root / directory).rglob("*")
-                     if p.is_file() and "__pycache__" not in p.parts and "runtime_lib" not in p.parts)
+                     if p.is_file() and "__pycache__" not in p.parts and "runtime_lib" not in p.parts and "target" not in p.parts)
     entries = sorted((p.relative_to(root).as_posix(), digest(p)) for p in paths)
     return hashlib.sha256(json.dumps(entries).encode()).hexdigest()
 

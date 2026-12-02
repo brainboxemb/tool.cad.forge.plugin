@@ -5,8 +5,13 @@ use serde_json::{Value, json};
 
 pub fn configure(builder: InterpreterBuilder) -> InterpreterBuilder {
     let def = _forge_host::module_def(&builder.ctx);
-    builder.add_native_module(def)
-        .add_frozen_modules(rustpython_vm::py_freeze!(dir = "runtime_lib"))
+    let builder = builder.add_native_module(def);
+    #[cfg(feature = "native-stdlib")]
+    let builder = {
+        let defs = rustpython_stdlib::stdlib_module_defs(&builder.ctx);
+        builder.add_native_modules(&defs)
+    };
+    builder.add_frozen_modules(rustpython_vm::py_freeze!(dir = "runtime_lib"))
 }
 
 pub fn execute(entry: &str, params: &str) -> Result<String, PluginError> {
@@ -23,10 +28,11 @@ pub fn execute(entry: &str, params: &str) -> Result<String, PluginError> {
         ("runtime-import", "math") => "import math; assert math.sqrt(9)==3; result='ok'",
         ("runtime-import", "pathlib") => "from pathlib import PurePosixPath; assert str(PurePosixPath('a')/'b')=='a/b'; result='ok'",
         ("runtime-import", "logging") => "import logging; assert logging.getLogger('forge'); result='ok'",
+        ("runtime-import", "sandbox") => include_str!("sandbox.py"),
         ("runtime-import", "forge-import") => "from forge import Box, Sketch, Component; result='ok'",
         ("bridge", "box") => "from _forge_host import call; result=call('solid.box', '{\"length\":60,\"width\":40,\"height\":10}')",
-        ("bridge", "invalid") => "from _forge_host import call; call('solid.box', '{\"length\":-1,\"width\":40,\"height\":10}')",
-        ("bridge", "denied") => "from _forge_host import call; call('solid.sphere', '{\"radius\":10}')",
+        ("bridge", "invalid") => "from _forge_host import call; result=call('solid.box', '{\"length\":{},\"width\":40,\"height\":10}')",
+        ("bridge", "denied") => "from _forge_host import call; result=call('solid.sphere', '{\"radius\":10}')",
         ("bridge", "rollback") => "from _forge_host import call; call('solid.box', '{\"length\":60,\"width\":40,\"height\":10}'); raise ValueError('bridge rollback probe')",
         _ => return Err(invalid("mode", "unknown fixed probe")),
     };

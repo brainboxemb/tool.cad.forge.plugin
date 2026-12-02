@@ -1,0 +1,32 @@
+[package]
+name = "forge-python-probe"
+version = "0.1.0"
+edition = "2024"
+[dependencies]
+# Keep the experimental local patch selected even if a newer compatible crate appears.
+ahash = "=0.8.15"
+rustpython-stdlib = { version = "=0.5.0", default-features = false, features = ["compiler"] }
+rustpython-vm = { version = "=0.5.0", default-features = false, features = ["compiler", "host_env", "freeze-stdlib"] }
+serde_json = "=1.0.154"
+wit-bindgen = "=0.63.0"
+[features]
+runtime-probe = []
+# Native stdlib uses a separate experimental manifest; this crate stays locked.
+native-stdlib = ["runtime-probe"]
+
+[lib]
+path = "../probe/src/lib.rs"
+crate-type = ["cdylib"]
+[profile.release]
+opt-level = "s"
+lto = true
+strip = "debuginfo" # Preserve function names for real host backtraces.
+codegen-units = 1
+
+# Upstream fix #876 for backend override + transitive wasm_js feature.
+# Exact commit, same package version 0.4.3; experimental crate only.
+[patch.crates-io]
+getrandom = { git = "https://github.com/rust-random/getrandom", rev = "967752d9889ce890c7ac2c8d304d1748d7911d11" }
+
+# The controller prepares the exact published source with only the default RNG feature changed.
+ahash = { path = "../.cache/ahash-probe/ahash-0.8.15" }

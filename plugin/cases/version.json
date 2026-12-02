@@ -1,0 +1,12 @@
+{
+  "entry": "version",
+  "expect": {
+    "reply": {
+      "result": {
+        "plugin": "0.1.0",
+        "wit": "0.2.0",
+        "python": false
+      }
+    }
+  }
+}

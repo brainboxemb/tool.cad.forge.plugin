@@ -1,0 +1,25 @@
+{
+  "entry": "box",
+  "params": {
+    "length": 60,
+    "width": 40,
+    "height": 10
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "dimensions": [
+          60,
+          40,
+          10
+        ]
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 24000
+      }
+    }
+  }
+}

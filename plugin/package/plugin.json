@@ -1,0 +1,58 @@
+{
+  "id": "forge-dev",
+  "name": "Forge DEV",
+  "version": "0.1.0",
+  "description": "Command-first Forge development probe (no embedded Python yet).",
+  "capabilities": [
+    "commands@0.2"
+  ],
+  "runtime": {
+    "module": "forge-dev.wasm",
+    "commands": [
+      "solid.box"
+    ],
+    "entries": [
+      {
+        "name": "version",
+        "effect": "read",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "box",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "length": {
+              "type": "number",
+              "default": 60,
+              "unit": "mm"
+            },
+            "width": {
+              "type": "number",
+              "default": 40,
+              "unit": "mm"
+            },
+            "height": {
+              "type": "number",
+              "default": 10,
+              "unit": "mm"
+            },
+            "fail_after_edit": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        }
+      }
+    ],
+    "limits": {
+      "fuel": 1000000000,
+      "memory_mib": 32,
+      "deadline_ms": 5000
+    }
+  }
+}

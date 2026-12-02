@@ -1,0 +1,4 @@
+/build/
+/.cache/
+/plugin/target/
+__pycache__/

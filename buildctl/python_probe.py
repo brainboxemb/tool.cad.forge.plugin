@@ -1,6 +1,4 @@
 """Isolated experimental interpreter build; no effect on the command-only package."""
-import base64
-import gzip
 import hashlib
 import json
 import os
@@ -31,23 +29,12 @@ def execute(build, runtime=False, bridge_only=False, native=False):
     env["CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS"] = '--cfg getrandom_backend="unsupported"'
     if native:
         env["CARGO_TARGET_DIR"] = str(root / "probe/target")
-        if not lock.is_file():
-            _run(build, "resolve-experimental-stdlib-lock", "cargo", "generate-lockfile",
-                 "--manifest-path", manifest, env=env)
-            # pymath 0.2.0 declares malachite-bigint ^0, which Cargo can
-            # resolve to an incompatible major-zero version beside the VM.
-            _run(build, "align-experimental-bigint", "cargo", "update",
-                 "--manifest-path", manifest, "-p", "malachite-bigint@0.14.0",
-                 "--precise", "0.9.2", env=env)
-        validate_native_lock(tomllib.loads(lock.read_text(encoding="utf-8")))
-    elif not lock.is_file():
+    if not lock.is_file():
         raise ValueError("reviewed probe Cargo.lock required")
-    shutil.copyfile(lock, stage / "Cargo.lock")
     if native:
-        print("NATIVE_LOCK_SHA256=" + digest(lock), flush=True)
-        encoded = base64.b64encode(gzip.compress(lock.read_bytes(), mtime=0)).decode("ascii")
-        for index in range(0, len(encoded), 120):
-            print("NATIVE_LOCK_CHUNK=" + encoded[index:index + 120], flush=True)
+        validate_native_lock(tomllib.loads(lock.read_text(encoding="utf-8")))
+    shutil.copyfile(lock, stage / "Cargo.lock")
+    print("Probe lock SHA-256:", digest(lock), flush=True)
     with (stage / "dependency-features.txt").open("w", encoding="utf-8") as stream:
         subprocess.run(["cargo", "tree", "--locked", "--manifest-path", str(manifest),
                         "--target", build.config["target"], "-e", "features"],
@@ -89,9 +76,7 @@ def execute(build, runtime=False, bridge_only=False, native=False):
     tests = package / "tests"
     tests.mkdir()
     for name in config["cases"]:
-        case = source_dir / "cases" / f"{name}.json"
-        if runtime and not case.is_file():
-            case = root / "probe/cases" / f"{name}.json"
+        case = _case_path(root, stage, source_dir, name, runtime)
         shutil.copyfile(case, tests / f"{name}.json")
     verify_host(build, runtime=runtime, bridge_only=bridge_only, native=native)
 
@@ -113,9 +98,7 @@ def verify_host(build, runtime=False, bridge_only=False, native=False):
     if {p.name for p in tests.iterdir()} != {f"{name}.json" for name in config["cases"]}:
         raise ValueError("unexpected probe cases")
     for name in config["cases"]:
-        case = source_dir / "cases" / f"{name}.json"
-        if runtime and not case.is_file():
-            case = root / "probe/cases" / f"{name}.json"
+        case = _case_path(root, stage, source_dir, name, runtime)
         if (tests / f"{name}.json").read_bytes() != case.read_bytes():
             raise ValueError("modified probe case")
     print("Probe component bytes:", evidence["bytes"], "SHA-256:", evidence["sha256"], flush=True)
@@ -149,13 +132,22 @@ def validate_native_lock(lock):
         raise ValueError("unexpected native pymath version")
 
 
+def _case_path(root, stage, source_dir, name, runtime):
+    if runtime and name.startswith("ir-"):
+        return stage / "generated-cases" / f"{name}.json"
+    case = source_dir / "cases" / f"{name}.json"
+    if runtime and not case.is_file():
+        return root / "probe/cases" / f"{name}.json"
+    return case
+
+
 def _case_config(build, runtime, bridge_only, native):
     if not runtime:
         return build.probe_config
     cases = build.runtime_config["bridge_cases"] if bridge_only else build.runtime_config["cases"]
     # The sandbox test is mandatory only for the native compatibility experiment.
     if not native:
-        cases = [name for name in cases if name != "sandbox"]
+        cases = [name for name in cases if name != "sandbox" and not name.startswith("ir-")]
     return {"cases": cases}
 
 

@@ -1,9 +1,33 @@
 import unittest
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from buildctl.runtime_sources import git_blob
+from buildctl.runtime_sources import git_blob, prepare_fixture_cases
 
 
 class RuntimeSourceTests(unittest.TestCase):
     def test_git_blob_identity(self):
         self.assertEqual(git_blob(b""), "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391")
         self.assertEqual(git_blob(b"hello\n"), "ce013625030ba8dba906f756967f9e9ca394464a")
+
+    def test_fixture_reference_stays_outside_guest(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            model = root / "fixtures" / "example_box" / "model.py"
+            model.parent.mkdir(parents=True)
+            model.write_bytes(b"length = 10\n")
+            references = root / "reference-ir"
+            references.mkdir()
+            (references / "example_box.json").write_text('{"independent": 42}')
+            target = root / "guest"
+            target.mkdir()
+            cases = root / "cases"
+            prepare_fixture_cases(root / "fixtures", references, target, cases)
+            guest = (target / "_forge_fixture_sources.py").read_text()
+            namespace = {}
+            exec(guest, namespace)
+            self.assertEqual(namespace["SOURCES"], {"ir-example-box": b"length = 10\n"})
+            self.assertNotIn("independent", guest)
+            case = json.loads((cases / "ir-example-box.json").read_text())
+            self.assertEqual(case["expect"]["reply"]["result"]["ir"], {"independent": 42})

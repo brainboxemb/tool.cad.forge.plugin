@@ -22,7 +22,7 @@ pub fn execute(entry: &str, params: &str) -> Result<String, PluginError> {
         ("runtime-import", "enum") => "from enum import Enum; E=Enum('E', {'A': 1}); assert E.A.value==1; result='ok'",
         ("runtime-import", "typing") => "from typing import Any, Protocol; result='ok'",
         ("runtime-import", "dataclasses") => "from dataclasses import dataclass; exec('@dataclass\\nclass C:\\n    value: int'); assert C(42).value==42; result='ok'",
-        ("runtime-import", "json") => "import json; assert json.loads(json.dumps({'x': [1,2]}))=={'x':[1,2]}; result='ok'",
+        ("runtime-import", "json") => "import encodings; import json; assert bytes([0, 233, 255]).decode('latin1').encode('latin1')==bytes([0, 233, 255]); assert json.loads(json.dumps({'x': [1,2]}))=={'x':[1,2]}; result='ok'",
         ("runtime-import", "contextlib") => "from contextlib import contextmanager; result='ok'",
         ("runtime-import", "contextvars") => "from contextvars import ContextVar; v=ContextVar('v', default=1); t=v.set(2); assert v.get()==2; v.reset(t); assert v.get()==1; result='ok'",
         ("runtime-import", "math") => "import math; assert math.sqrt(9)==3; assert math.isqrt(10**80)==10**40; assert math.gcd(10**40, 15)==5; result='ok'",
@@ -34,6 +34,13 @@ pub fn execute(entry: &str, params: &str) -> Result<String, PluginError> {
         ("bridge", "invalid") => "from _forge_host import call; result=call('solid.box', '{\"length\":{},\"width\":40,\"height\":10}')",
         ("bridge", "denied") => "from _forge_host import call; result=call('solid.sphere', '{\"radius\":10}')",
         ("bridge", "rollback") => "from _forge_host import call; call('solid.box', '{\"length\":60,\"width\":40,\"height\":10}'); raise ValueError('bridge rollback probe')",
+        ("runtime-import", "ir-absolute-box" | "ir-component-context" | "ir-extrude-cut" | "ir-parameter-box" | "ir-parameter-plate" | "ir-sketch-plate") => {
+            // Fixed schema enum only; never execute caller-provided Python.
+            let source = format!("import encodings; from _forge_fixture_probe import compile_fixture; result=compile_fixture({mode:?})");
+            let result = run(&source, true)?.ok_or_else(|| invalid("python", "result missing"))?;
+            let ir: Value = serde_json::from_str(&result).map_err(|e| invalid("ir", e))?;
+            return Ok(json!({"module": mode, "ir": ir}).to_string());
+        },
         _ => return Err(invalid("mode", "unknown fixed probe")),
     };
     let result = run(source, true)?.ok_or_else(|| invalid("python", "result missing"))?;

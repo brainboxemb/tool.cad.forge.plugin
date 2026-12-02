@@ -63,6 +63,22 @@ def prepare(build, stage):
     shutil.copytree(target / "forge", reference_root / "forge")
     _references(reference_root, fixtures, stage / "reference-ir")
     shutil.rmtree(reference_root)
+    prepare_fixture_cases(fixtures, stage / "reference-ir", target, stage / "generated-cases")
+    shutil.copyfile(root / "probe/src/fixture_probe.py", target / "_forge_fixture_probe.py")
+
+
+def prepare_fixture_cases(fixtures, references, target, cases):
+    """Freeze original source bytes; keep expected IR outside the guest."""
+    cases.mkdir()
+    sources = {}
+    for model in sorted(fixtures.glob("*/model.py")):
+        name = "ir-" + model.parent.name.replace("_", "-")
+        sources[name] = model.read_bytes()
+        expected = json.loads((references / f"{model.parent.name}.json").read_text(encoding="utf-8"))
+        case = {"entry": "runtime-import", "params": {"mode": name},
+                "expect": {"reply": {"result": {"module": name, "ir": expected}}}}
+        (cases / f"{name}.json").write_text(json.dumps(case, indent=2), encoding="utf-8")
+    (target / "_forge_fixture_sources.py").write_text("SOURCES = " + repr(sources) + "\n", encoding="utf-8")
 
 
 def _source_bytes(source, row, cache):

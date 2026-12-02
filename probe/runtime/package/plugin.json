@@ -50,7 +50,13 @@
                 "pathlib",
                 "logging",
                 "forge-import",
-                "sandbox"
+                "sandbox",
+                "ir-absolute-box",
+                "ir-component-context",
+                "ir-extrude-cut",
+                "ir-parameter-box",
+                "ir-parameter-plate",
+                "ir-sketch-plate"
               ]
             }
           },

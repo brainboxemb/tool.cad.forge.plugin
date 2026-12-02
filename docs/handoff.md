@@ -1,6 +1,6 @@
 # Handoff — 2026-12-02
 
-Batch 01 (steps 0001–0004; SolidCraft 0.50.0) approved 2026-12-01. Both implementation PRs are merged into dev; no release. Batch 02 is proposed, not approved yet. Do not start implementation beyond step 0004 without explicit approval.
+Batch 01 (steps 0001–0004; SolidCraft 0.50.0) approved 2026-12-01. Both implementation PRs are merged into dev; no release. Batch 02 approved by user 2026-12-02. Proceed independently within steps 0005–0008; upstream Forge changes still require separate approval. PR #3 promoted the qualified baseline to main at 5de5f5a938c12d5c778581cf8c8312d0524b4658 after successful Linux regression 46830371115.
 
 ## Verified baseline and interpreter
 
@@ -14,6 +14,6 @@ Batch 01 (steps 0001–0004; SolidCraft 0.50.0) approved 2026-12-01. Both implem
 
 ## Next batch
 
-Read [change 0002](changes/0002-forge-runtime-and-native-integration.md). Proposed initial Forge snapshot is step0030 at brainboxemb/lib.py.cad.forge.DEV commit 9dfb710c2251570782ffa4e395df41f726a9ceab (accepted S30 reference; step0033 is a candidate). No third-party Python runtime dependencies declared in its pyproject, but standard-library and platform assumptions remain. Model parser reads a path, load_source uses AST preprocessing, backend connector uses subprocess/threads/tempfile and backend imports uuid4. Do not bypass these constraints or fake OS entropy. Keep upstream Forge source pinned and unchanged unless a separate change is explicitly approved. After approval, work through 0005–0008 without per-step prompts. Final qualification should build once and test on all three platforms.
+Read [change 0002](changes/0002-forge-runtime-and-native-integration.md). Proposed initial Forge snapshot is step0030 at brainboxemb/lib.py.cad.forge.DEV commit 9dfb710c2251570782ffa4e395df41f726a9ceab (accepted S30 reference; step0033 is a candidate). No third-party Python runtime dependencies declared in its pyproject, but standard-library and platform assumptions remain. Model parser reads a path, load_source uses AST preprocessing, backend connector uses subprocess/threads/tempfile and backend imports uuid4. Do not bypass these constraints or fake OS entropy. Keep upstream Forge source pinned and unchanged unless a separate change is explicitly approved. Work through 0005–0008 without per-step prompts. Final qualification should build once and test on all three platforms.
 
 Main is source of truth for plan and handoff. Qualified dev code may be promoted through a merge PR after a gate. No background agent is assumed.

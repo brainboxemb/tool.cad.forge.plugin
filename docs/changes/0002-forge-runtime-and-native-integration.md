@@ -1,6 +1,6 @@
 # Change 0002 — Embedded Forge runtime and native CAD integration
 
-Status: proposed 2026-12-02; awaiting explicit approval. Scope: steps 0005–0008. SolidCraft remains 0.50.0 / WIT 0.2.0, RustPython 0.5.0. Preserve the qualified minimal command and fixed-source interpreter packages as regression baselines.
+Status: approved by user 2026-12-02; implementation authorized. Scope: steps 0005–0008. SolidCraft remains 0.50.0 / WIT 0.2.0, RustPython 0.5.0. Preserve the qualified minimal command and fixed-source interpreter packages as regression baselines.
 
 ## Goal and constraints
 

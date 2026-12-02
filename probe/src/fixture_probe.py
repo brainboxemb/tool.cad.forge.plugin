@@ -90,3 +90,28 @@ def execute_fixture(mode):
         "trace": list(backend.trace),
         "volumes": volumes,
     })
+
+
+def verify_memory_diagnostics():
+    """Exercise the real upstream structured diagnostics without host I/O."""
+    from forge import ForgeError
+    from forge.forge import Forge
+
+    cases = (
+        (b"from forge import Box\nmodel = Box(\n", "MODEL_SYNTAX_ERROR", 2),
+        (b"from forge import MissingSymbol\n", "API_SYMBOL_UNAVAILABLE", 1),
+        (b"raise RuntimeError('failed')\n", "MODEL_EXECUTION_ERROR", 1),
+        (b"from forge import Box\nmodel = Box(0, 2, 3)\n", "INVALID_DIMENSION", 2),
+        (b"from forge import Box\nwidth_mm=60\nwidth_mm=40\nmodel=Box(width_mm,40,10)\n",
+         "PARAMETER_REASSIGNMENT", 3),
+    )
+    for source, code, line in cases:
+        try:
+            Forge().load_model(source, filename="document://test/model.py")
+        except ForgeError as error:
+            assert error.code == code, error.to_dict()
+            assert error.location["path"] == "document://test/model.py", error.to_dict()
+            assert error.location["line"] == line, error.to_dict()
+        else:
+            raise AssertionError(f"Expected {code}")
+    return "ok"

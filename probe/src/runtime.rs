@@ -29,6 +29,7 @@ pub fn execute(entry: &str, params: &str) -> Result<String, PluginError> {
         ("runtime-import", "pathlib") => "exec(\"try:\\n import pathlib\\nexcept ImportError as e:\\n assert 'no os specific module found' in str(e), str(e)\\n result='unsupported-os-module'\\nelse:\\n raise AssertionError('Standalone pathlib unexpectedly available')\")",
         ("runtime-import", "logging") => "exec(\"try:\\n import logging\\nexcept ImportError as e:\\n assert 'no os specific module found' in str(e), str(e)\\n result='unsupported-os-module'\\nelse:\\n raise AssertionError('Standalone logging unexpectedly available')\")",
         ("runtime-import", "memory-io") => "from _io import BytesIO, StringIO; b=BytesIO(); b.write(bytes([0,233,255])); b.seek(0); assert b.read()==bytes([0,233,255]); s=StringIO(); s.write('Forge'); s.seek(0); assert s.read()=='Forge'; result='ok'",
+        ("runtime-import", "memory-diagnostics") => "import encodings; from _forge_fixture_probe import verify_memory_diagnostics; result=verify_memory_diagnostics()",
         ("runtime-import", "sandbox") => include_str!("sandbox.py"),
         ("runtime-import", "forge-import") => "from forge import Box, Sketch, Component; result='ok'",
         ("bridge", "box") => "from _forge_host import call; result=call('solid.box', '{\"length\":60,\"width\":40,\"height\":10}')",

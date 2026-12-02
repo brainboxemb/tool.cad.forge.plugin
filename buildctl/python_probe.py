@@ -104,6 +104,9 @@ def verify_host(build, runtime=False, bridge_only=False, native=False):
     print("Probe component bytes:", evidence["bytes"], "SHA-256:", evidence["sha256"], flush=True)
     host = build._host()
     _run(build, "check-probe", host, "plugin", "check", package, "--json")
+    # Never carry Linux result files into another platform's evidence.
+    if (stage / "host-results").exists():
+        shutil.rmtree(stage / "host-results")
     command = [str(host), "plugin", "test", str(package), "--json", "--require-cases",
                "--out", str(stage / "host-results")]
     print("+", command, flush=True)
@@ -147,7 +150,7 @@ def _case_config(build, runtime, bridge_only, native):
     cases = build.runtime_config["bridge_cases"] if bridge_only else build.runtime_config["cases"]
     # The sandbox test is mandatory only for the native compatibility experiment.
     if not native:
-        cases = [name for name in cases if name not in {"sandbox", "memory-io"} and not name.startswith("ir-") and (not name.startswith("forge-") or name == "forge-import")]
+        cases = [name for name in cases if name not in {"sandbox", "memory-io", "memory-diagnostics"} and not name.startswith("ir-") and (not name.startswith("forge-") or name == "forge-import")]
     return {"cases": cases}
 
 

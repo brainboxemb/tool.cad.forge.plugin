@@ -74,7 +74,8 @@
                 "ir-component-parameter-model",
                 "ir-shape-pattern-feature",
                 "ir-fillet-vertical",
-                "ir-chamfer-asymmetric"
+                "ir-chamfer-asymmetric",
+                "memory-diagnostics"
               ]
             }
           },
